@@ -254,7 +254,7 @@ const render=()=>{
   const goals=[['Starter',4,'Starters'],['Side',10,'Sides'],['Veg',2,'Veggie mains'],['Dessert',5,'Desserts']];
   const ok=rows.filter(x=>x.id!=='hosts'&&(courseOf[x.dish]||approved.includes(String(x.dish||'').toLowerCase().trim())));
   $('#bars').innerHTML=goals.map(([c,n,l])=>{const k=ok.filter(r=>r.course===c).length,pc=Math.min(100,Math.round(k/n*100));return `<div class="bar"><span>${l}</span><div class="track"><div class="fill${k>=n?' ok':''}" style="width:${pc}%"></div></div><span>${k} / ${n}</span></div>`}).join('');
-  $('#meter').innerHTML='<h2>Most wanted: Everything!</h2><p class="want">Pls bring lots of food. Especially <u>mains</u> and <u>veggie mains</u>: +5 bonus points ⭐</p>';
+  $('#meter').innerHTML='<h2>Most wanted: Mains!</h2><p class="want">Mains and veggie mains get +5 bonus points ⭐ Pls bring lots of food.</p>';
   const isApproved=x=>approved.includes(String(x.dish||'').toLowerCase().trim());
   const score={};
   const flat=['blaise','hamish','pit','finn'];  // the hosts don't compete
