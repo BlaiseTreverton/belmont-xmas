@@ -159,6 +159,8 @@ const menu=[
  ['Sweets and cheese','Dessert',['Cheese board','Tablet','Shortbread','Chocolates','Fudge','Chocolate truffles','Clementines','Grapes']],
  ['Table extras','Other',['Christmas crackers','Napkins','Paper plates','Candles','Foil trays','Extra chairs']]
 ];
+// Off-menu entries the hosts have OK'd (lowercase): these stay out of Forbidden
+const approved=['blue goo','my lovely self','ice ice baby 🧊','ice ice baby'];
 const courseOf=Object.fromEntries(menu.flatMap(([,c,ds])=>ds.map(d=>[d,c])));
 let db=null,rows=[],chosen='';
 try{const n=localStorage.getItem('xmasName');if(n)$('#who').value=n}catch(e){}
@@ -214,7 +216,6 @@ const render=()=>{
   if(!rows.length){list.innerHTML='<p class="empty">Nothing yet. The turkey is lonely.</p>'}
   else{
     // Anything not on the menu (except the hosts' row) is a joke entry: it goes in Forbidden
-    const approved=['blue goo'];  // off-menu dishes the hosts have OK'd
     const bad=x=>x.id!=='hosts'&&!courseOf[x.dish]&&!approved.includes(String(x.dish||'').toLowerCase().trim());
     const row=x=>`<div class="row"><div><b>${esc(x.dish)}</b>${x.note?`<span class="note">${esc(x.note)}</span>`:''}</div>${x.who?`<div class="who">${esc(x.who)}</div>`:''}</div>`;
     const forb=rows.filter(bad);
@@ -225,7 +226,7 @@ const render=()=>{
   }
   const most=['Stuffing','Extra gravy','Yorkshire puddings','Carrots and parsnips','Nut roast','Bread sauce'].filter(i=>!countOf(i));
   $('#meter').hidden=!most.length;$('#meter').innerHTML=most.length?`<h2>Most wanted</h2><p class="want">${most.map(esc).join(', ')}</p>`:'';
-  $('#count').textContent=(n=>n===1?'1 dish so far':n+' dishes so far')(rows.filter(x=>x.id==='hosts'||courseOf[x.dish]||String(x.dish||'').toLowerCase().trim()==='blue goo').length);
+  $('#count').textContent=(n=>n===1?'1 dish so far':n+' dishes so far')(rows.filter(x=>x.id==='hosts'||courseOf[x.dish]||approved.includes(String(x.dish||'').toLowerCase().trim())).length);
   renderMenu();
 };
 const choose=d=>{
