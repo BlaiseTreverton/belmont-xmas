@@ -169,7 +169,7 @@ const menu=[
  ['Table extras','Other',['Christmas crackers','Napkins','Paper plates','Bowls','Cups','Cutlery','Candles','Foil trays','Tupperware for leftovers','Extra chairs','Tablecloth','Party hats','Bin bags','Ice for drinks']]
 ];
 // Off-menu entries the hosts have OK'd (lowercase): these stay out of Forbidden
-const approved=['blue goo','my lovely self','ice ice baby 🧊','ice ice baby'];
+const approved=['blue goo','ice ice baby 🧊','ice ice baby'];
 const courseOf=Object.fromEntries(menu.flatMap(([,c,ds])=>ds.map(d=>[d,c])));
 let db=null,rows=[],chosen='';
 try{const n=localStorage.getItem('xmasName');if(n)$('#who').value=n}catch(e){}
