@@ -55,6 +55,14 @@ footer{color:#a9c2b1;text-align:center;font-size:14px;padding:0 16px 32px}
 #alarm small{display:block;margin-top:18px;opacity:.7;font-size:13px}
 @keyframes blink{50%{opacity:.15}}
 @media(prefers-reduced-motion:reduce){#alarm h2{animation:none}}
+.meter{max-width:1000px;margin:20px auto 0;width:calc(100% - 32px);background:#0e2a1c;color:#fff}
+.meter h2{color:#fff;margin-bottom:8px}
+.bar{display:grid;grid-template-columns:7.5em minmax(0,1fr) 3.5em;gap:10px;align-items:center;margin:8px 0;font-weight:800}
+.track{height:18px;background:#25503a;border-radius:9px;overflow:hidden}
+.fill{height:100%;background:var(--red);border-radius:9px}
+.fill.ok{background:var(--gold)}
+.want{margin:12px 0 0;color:#d8e6dc}
+.want b{color:var(--gold)}
 .banned{background:#b00012;color:#fff;padding:12px;border-radius:10px;font-weight:800}
 </style>
 </head>
@@ -63,10 +71,10 @@ footer{color:#a9c2b1;text-align:center;font-size:14px;padding:0 16px 32px}
 <header>
 <h1>4 Belmont Street Christmas dinner</h1>
 <p class="when">Monday 14 December</p>
-<p>Head chef Hamish, with Blaise, Pit and Finn, is doing the main and most of the heavy lifting. Please bring a dish if you can, we've got 30 people to feed lol. No pressure though, it's totally optional, just turn up hungry if not. Put it on the list below so we don't end up with five trifles and zero gravy. Wine or beers instead of food is totally fine too.</p>
+<p>Head chef Hamish, with Blaise, Pit and Finn, is doing the main and most of the heavy lifting. Please bring a dish if you can, we've got 30 people to feed lol. No pressure though, it's totally optional, just turn up hungry if not. Put it on the list below so we don't end up with five trifles and zero gravy. Drinks are already well covered, so if you can, bring food!</p>
 </header>
 
-<main>
+<section class="meter" id="meter" aria-label="Food-o-meter"></section>
 <section>
 <h2>Who's bringing what (no takebacks)</h2>
 <p class="sub" id="count">Loading the list…</p>
@@ -199,6 +207,10 @@ const render=()=>{
   const taken=rows.map(r=>String(r.dish||'').toLowerCase());
   const free=ideas.filter(i=>!taken.some(t=>t.includes(i.toLowerCase())));
   $('#ideas').innerHTML=free.length?free.map(i=>`<button class="chip">${esc(i)}</button>`).join(''):'<p class="empty">All covered. Absolute legends.</p>';
+  const goals=[['Starter',4,'Starters'],['Side',10,'Sides'],['Veg',2,'Veggie mains'],['Dessert',5,'Desserts']];
+  const real=rows.filter(r=>r.course!=='Main'&&hasFood(String(r.dish||''))&&!isSilly({dish:String(r.dish||''),who:String(r.who||'x'),note:String(r.note||'')}));
+  const most=['Stuffing','Extra gravy','Yorkshire puddings','Carrots and parsnips','Veggie main','Bread sauce'].filter(i=>!rows.some(r=>String(r.dish||'').toLowerCase().includes(i.toLowerCase().replace('extra ',''))));
+  $('#meter').innerHTML='<h2>Food-o-meter: 30 hungry people</h2>'+goals.map(([c,n,l])=>{const k=real.filter(r=>r.course===c).length,pc=Math.min(100,Math.round(k/n*100));return `<div class="bar"><span>${l}</span><div class="track"><div class="fill${k>=n?' ok':''}" style="width:${pc}%"></div></div><span>${k} / ${n}</span></div>`}).join('')+(most.length?`<p class="want">Most wanted: <b>${most.map(esc).join(', ')}</b></p>`:'');
   $('#count').textContent=rows.length===1?'1 dish so far':rows.length+' dishes so far';
 };
 
