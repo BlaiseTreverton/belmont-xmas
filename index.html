@@ -123,7 +123,7 @@ h3.forb{color:#b00012;font-size:15px}
 <label><span id="notelabel">Note (optional)</span><input id="note" maxlength="120" placeholder="e.g. needs 20 mins in the oven"></label>
 <button class="go" id="go" disabled>Add to the list</button>
 </form>
-<p class="text">Points go by category. Mains score the most!</p>
+<p class="text">Points go by category. Mains score the most! You can add as many dishes as you like.</p>
 </section>
 <section id="menu">
 <h2>The menu</h2>
@@ -308,7 +308,8 @@ $('#form').addEventListener('submit',async e=>{
   try{
     const id=Date.now().toString(36)+Math.random().toString(36).slice(2,6);
     await db.doc('dishes/'+id).set({...data,created:Date.now()});
-    chosen='';$('#note').value='';$('#own').value='';renderPick();$('#status').textContent='';
+    chosen='';$('#note').value='';$('#own').value='';renderPick();
+    $('#pick').innerHTML=`✅ Added ${esc(data.dish)}! Bring another for more points: pick or type your next one.`;$('#status').textContent='';
   }catch(err){$('#status').textContent="Couldn't save that. Check your signal and try again."}
   $('#go').disabled=false;
 });
