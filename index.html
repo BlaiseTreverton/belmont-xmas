@@ -237,7 +237,7 @@ const render=()=>{
   const goals=[['Starter',4,'Starters'],['Side',10,'Sides'],['Veg',2,'Veggie mains'],['Dessert',5,'Desserts']];
   const ok=rows.filter(x=>x.id!=='hosts'&&(courseOf[x.dish]||approved.includes(String(x.dish||'').toLowerCase().trim())));
   $('#bars').innerHTML=goals.map(([c,n,l])=>{const k=ok.filter(r=>r.course===c).length,pc=Math.min(100,Math.round(k/n*100));return `<div class="bar"><span>${l}</span><div class="track"><div class="fill${k>=n?' ok':''}" style="width:${pc}%"></div></div><span>${k} / ${n}</span></div>`}).join('');
-  $('#meter').innerHTML=most.length?`<h2>Most wanted</h2><p class="want">${most.map(esc).join(', ')}</p>`:'<h2>Most wanted: all covered!</h2>';
+  $('#meter').innerHTML='<h2>Most wanted: Everything!</h2><p class="want">Pls bring lots of scran</p>';
   $('#count').textContent=(n=>n===1?'1 dish so far':n+' dishes so far')(rows.filter(x=>x.id==='hosts'||courseOf[x.dish]||approved.includes(String(x.dish||'').toLowerCase().trim())).length);
   renderMenu();
 };
