@@ -73,7 +73,7 @@ details#hungry{margin-top:14px}
 .pick.on{border:2px solid var(--red)}
 .pick button{background:none;color:var(--red);font-weight:800;min-height:32px;padding:0 6px;float:inline-end}
 .chip.sel{background:var(--red);color:#fff;border-color:var(--red)}
-.chip small{opacity:.7;font-weight:700;margin-inline-start:4px}
+.chip.oth{border-style:dashed}opacity:.7;font-weight:700;margin-inline-start:4px}
 #search{width:100%;margin:6px 0 4px}
 .cat{margin-top:6px}
 .cat h3{margin-top:16px}
@@ -107,7 +107,7 @@ h3.forb{color:#b00012;font-size:15px}
 <form id="form">
 <label>Your name<input id="who" required maxlength="60" autocomplete="given-name"></label>
 <div class="pick" id="pick">Pick a dish from the menu below</div>
-<label>Note (optional)<input id="note" maxlength="120" placeholder="e.g. needs 20 mins in the oven"></label>
+<label><span id="notelabel">Note (optional)</span><input id="note" maxlength="120" placeholder="e.g. needs 20 mins in the oven"></label>
 <button class="go" id="go" disabled>Add to the list</button>
 </form>
 <p class="text">Want something that's not on the menu? Just text us.</p>
@@ -165,6 +165,10 @@ const menu=[
  ['Desserts','Dessert',['Christmas pudding','Mince pies','Trifle','Sticky toffee pudding','Yule log','Cheesecake','Baileys cheesecake','Tiramisu','Pavlova','Profiteroles','Apple crumble','Apple pie','Rhubarb crumble','Banoffee pie','Chocolate mousse','Lemon tart','Lemon meringue pie','Eton mess','Cranachan','Bread and butter pudding','Black forest gateau','Carrot cake','Victoria sponge','Chocolate cake','Christmas cake','Treacle tart','Key lime pie','Fruit salad','Sherry trifle','Clootie dumpling','Brownies','Blondies','Cookies','Rocky road','Millionaire\'s shortbread','Gingerbread','Cupcakes','Lemon drizzle','Flapjacks','Cinnamon rolls','Meringues']],
  ['Cheese and homemade sweets','Dessert',['Cheese board','Tablet','Fudge','Chocolate truffles','Shortbread']]
 ];
+// Every category ends with an "Other" option, so something not listed still counts on the Hungry-o-meter
+const otherName={'Potatoes':'Other potato dish','Veg sides':'Other veg side','Breads':'Other bread','Salads and slaws':'Other salad','Starters':'Other starter','Party food':'Other party food','Veggie mains':'Other veggie main','Extra mains':'Other main','Desserts':'Other dessert','Cheese and homemade sweets':'Other homemade sweet'};
+menu.forEach(m=>m[2].push(otherName[m[0]]||'Other '+m[0].toLowerCase()));
+const isOther=d=>/^Other /.test(d);
 // Off-menu entries the hosts have OK'd (lowercase): these stay out of Forbidden
 const approved=['blue goo','ice ice baby 🧊','ice ice baby','pigs in blankets','christmas crackers','crisps and dips','doughnuts'];
 const courseOf=Object.fromEntries(menu.flatMap(([,c,ds])=>ds.map(d=>[d,c])));
@@ -208,7 +212,7 @@ const renderMenu=()=>{
   const html=menu.map(([cat,,ds])=>{
     const hits=ds.filter(d=>!q||d.toLowerCase().includes(q)||cat.toLowerCase().includes(q));
     if(!hits.length)return'';
-    return `<div class="cat"><h3>${esc(cat)}</h3><div class="chips">${hits.map(d=>{const k=countOf(d);return `<button type="button" class="chip${d===chosen?' sel':''}" data-d="${esc(d)}">${esc(d)}${k?`<small>×${k}</small>`:''}</button>`}).join('')}</div></div>`;
+    return `<div class="cat"><h3>${esc(cat)}</h3><div class="chips">${hits.map(d=>{const k=countOf(d);return `<button type="button" class="chip${d===chosen?' sel':''}${isOther(d)?' oth':''}" data-d="${esc(d)}">${esc(d)}${k?`<small>×${k}</small>`:''}</button>`}).join('')}</div></div>`;
   }).join('');
   $('#cats').innerHTML=html||'<p class="empty">Nothing on the menu matches that. Text us if you want something special.</p>';
 };
@@ -240,6 +244,7 @@ const render=()=>{
 };
 const choose=d=>{
   chosen=d;renderPick();renderMenu();
+  $('#notelabel').textContent=isOther(d)?'What is it? (so we know)':'Note (optional)';$('#note').placeholder=isOther(d)?'e.g. Nan\'s famous lasagne':'e.g. needs 20 mins in the oven';
   $('#formbox').scrollIntoView({behavior:'smooth',block:'center'});
   ($('#who').value?$('#go'):$('#who')).focus({preventScroll:true});
 };
@@ -247,7 +252,7 @@ $('#cats').addEventListener('click',e=>{const c=e.target.closest('.chip');if(c)c
 $('#pick').addEventListener('click',e=>{if(e.target.id==='unpick'){chosen='';renderPick();renderMenu();$('#menu').scrollIntoView({behavior:'smooth'})}});
 $('#search').addEventListener('input',renderMenu);
 $('#surprise').addEventListener('click',()=>{
-  const all=menu.flatMap(([,,ds])=>ds).filter(d=>d!==chosen);
+  const all=menu.flatMap(([,,ds])=>ds).filter(d=>d!==chosen&&!isOther(d));
   const fresh=all.filter(d=>!countOf(d));
   const pool=fresh.length?fresh:all;
   choose(pool[Math.floor(Math.random()*pool.length)]);
