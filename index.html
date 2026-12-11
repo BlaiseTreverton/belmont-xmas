@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Christmas dinner sign-up</title>
+<meta name="claude:search" content="A live sign-up page for a shared Christmas dinner. Guests add the dish they are bringing and pick from a list of things still needed, and everyone sees the list update. Deep green festive page with a Muppet-style feast picture. Like a potluck or bring-a-dish sign-up sheet.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@400;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#123524,#0a1f15);--card:light-dark(#ffffff,#15301f);--ink:light-dark(#1b211d,#f1efe8);--soft:light-dark(#5a635c,#aebbb1);--line:light-dark(#e3e8e2,#294634);--red:#c8323c;--gold:#f2c14e;--field:light-dark(#f4f6f3,#0f2618)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Nunito,system-ui,sans-serif;overflow-x:clip}
+header{color:#fff;padding:28px 16px 8px;max-width:1000px;margin:0 auto}
+h1{font:400 clamp(36px,7vw,56px)/1.05 "Lilita One",Nunito,sans-serif;margin:8px 0 10px}
+header p{margin:0;font-size:17px;color:#d8e6dc;max-width:60ch}
+.hero{display:block;width:100%;max-width:1240px;height:auto;margin:0 auto}
+.when{font-weight:800;font-size:22px;color:var(--gold);margin:0 0 8px}
+.drinks{background:var(--gold);color:#2a1d00;font-weight:800;padding:12px 16px;text-align:center;font-size:17px}
+main{max-width:1000px;margin:0 auto;padding:20px 16px 48px;display:grid;gap:20px;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr)}
+@media(max-width:760px){main{grid-template-columns:minmax(0,1fr)}}
+section{background:var(--card);border-radius:16px;padding:20px}
+h2{font:400 26px/1.1 "Lilita One",Nunito,sans-serif;margin:0 0 4px}
+h3{font-size:13px;font-weight:800;color:var(--red);margin:18px 0 4px;letter-spacing:.02em}
+.sub{color:var(--soft);margin:0 0 8px;font-size:15px}
+.row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;padding:10px 0;border-top:1px solid var(--line);align-items:center}
+.row b{font-size:17px}
+.note{display:block;color:var(--soft);font-size:14px}
+.who{color:var(--soft);font-size:15px}
+.who em{color:var(--red);font-style:normal;font-weight:800}
+.act{grid-column:2;grid-row:1/span 2;display:flex;gap:6px}
+button{font:inherit;cursor:pointer;border-radius:10px;border:0}
+.act button{background:var(--field);color:var(--ink);padding:0 12px;min-height:44px;font-size:14px;font-weight:700}
+form{display:grid;gap:10px}
+label{font-weight:700;font-size:14px;display:grid;gap:4px}
+input,select{font:inherit;font-size:16px;padding:10px 12px;min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--field);color:var(--ink)}
+.go{background:var(--red);color:#fff;font-weight:800;min-height:48px;font-size:17px}
+.go:disabled{opacity:.5;cursor:default}
+:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.chip{background:var(--field);color:var(--ink);border:1px solid var(--line);padding:8px 14px;min-height:44px;font-weight:700;border-radius:999px}
+.chip:hover{border-color:var(--red)}
+.status{font-size:14px;color:var(--soft);margin:8px 0 0}
+.empty{color:var(--soft)}
+aside{display:grid;gap:20px;align-content:start}
+footer{color:#a9c2b1;text-align:center;font-size:14px;padding:0 16px 32px}
+</style>
+</head>
+<body>
+<img class="hero" src="hero.webp" alt="4 Belmont Street Christmas dinner, 14/12/26: the hosts' faces stuck onto a Muppet Christmas feast">
+<header>
+<h1>4 Belmont Street Christmas dinner</h1>
+<p class="when">Monday 14 December</p>
+<p>Head chef Hamish, with Blaise, Pit and Finn, is doing the main and most of the heavy lifting. Please bring a dish if you can, we've got 30 people to feed lol. No pressure though, it's totally optional, just turn up hungry if not. Put it on the list below so we don't end up with five trifles and zero gravy. And bring drinks, the Muppets are thirsty.</p>
+</header>
+
+<main>
+<section>
+<h2>Who's bringing what (no takebacks)</h2>
+<p class="sub" id="count">Loading the list…</p>
+<div id="list"></div>
+<p class="status" id="status"></p>
+</section>
+
+<aside>
+<section id="formbox">
+<h2 id="formtitle">Add your dish</h2>
+<form id="form">
+<p class="sub">Bring whatever you fancy, it doesn't have to be on the ideas list.</p>
+<label>What you're bringing<input id="dish" required maxlength="80" placeholder="Type anything, e.g. Nan's trifle"></label>
+<label>Course<select id="course"></select></label>
+<label>Your name<input id="who" required maxlength="60" autocomplete="given-name"></label>
+<label>Note (optional)<input id="note" maxlength="120" placeholder="e.g. needs 20 mins in the oven"></label>
+<button class="go" id="go" disabled>Add to the list</button>
+
+</form>
+</section>
+<section>
+<h2>The table is crying out for</h2>
+<p class="sub">Ideas if you're stuck. Tap one to be a hero, or make up your own.</p>
+<div class="chips" id="ideas"></div>
+</section>
+</aside>
+</main>
+<footer>The list updates live for everyone. God bless us, every one.</footer>
+
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script>
+// Paste the config from Firebase here (it's meant to be public: it only says which project to talk to)
+const FIREBASE_CONFIG = {
+  apiKey: "AIzaSyDZyhLO0MCdLHhqojgVBQVHPUWut1ruvx8",
+  authDomain: "belmont-xmas.firebaseapp.com",
+  projectId: "belmont-xmas",
+  storageBucket: "belmont-xmas.firebasestorage.app",
+  messagingSenderId: "790106553642",
+  appId: "1:790106553642:web:073ef44f2de529b42f3253"
+};
+</script>
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const courses=['Main','Starter','Side','Veg','Dessert','Drinks','Other'];
+const ideas=['Pigs in blankets','Stuffing','Extra gravy','Cranberry sauce','Carrots and parsnips','Sprouts','Red cabbage','Cauliflower cheese','Veggie main','Cheese board','Mince pies','Christmas crackers','Ice'];
+let db=null,rows=[];
+$('#course').innerHTML=courses.map(c=>`<option>${c}</option>`).join('');
+try{const n=localStorage.getItem('xmasName');if(n)$('#who').value=n}catch(e){}
+
+const render=()=>{
+  const list=$('#list');
+  if(!rows.length){list.innerHTML='<p class="empty">Nothing yet. The turkey is lonely.</p>'}
+  else list.innerHTML=courses.map(c=>{
+    const r=rows.filter(x=>(courses.includes(x.course)?x.course:'Other')===c);
+    if(!r.length)return'';
+    return `<h3>${c}</h3>`+r.map(x=>`<div class="row" data-id="${esc(x.id)}"><div><b>${esc(x.dish)}</b>${x.note?`<span class="note">${esc(x.note)}</span>`:''}</div>${x.who?`<div class="who">${esc(x.who)}</div>`:''}</div>`).join('');
+  }).join('');
+  const taken=rows.map(r=>String(r.dish||'').toLowerCase());
+  const free=ideas.filter(i=>!taken.some(t=>t.includes(i.toLowerCase())));
+  $('#ideas').innerHTML=free.length?free.map(i=>`<button class="chip">${esc(i)}</button>`).join(''):'<p class="empty">All covered. Absolute legends.</p>';
+  $('#count').textContent=rows.length===1?'1 dish so far':rows.length+' dishes so far';
+};
+
+const resetForm=()=>{
+  $('#dish').value='';$('#note').value='';$('#course').value='Side';
+  $('#go').textContent='Add to the list';
+};
+
+$('#ideas').addEventListener('click',e=>{
+  const c=e.target.closest('.chip');if(!c)return;
+  resetForm();
+  $('#dish').value=c.textContent;
+  $('#course').value=/drink|ice/i.test(c.textContent)?'Drinks':/pies|cheese board/i.test(c.textContent)?'Dessert':/veggie/i.test(c.textContent)?'Veg':/cracker/i.test(c.textContent)?'Other':'Side';
+  $('#formbox').scrollIntoView({behavior:'smooth',block:'center'});
+  ($('#who').value?$('#go'):$('#who')).focus({preventScroll:true});
+});
+
+
+
+$('#form').addEventListener('submit',async e=>{
+  e.preventDefault();if(!db)return;
+  const data={dish:$('#dish').value.trim(),course:$('#course').value,who:$('#who').value.trim(),note:$('#note').value.trim()};
+  if(!data.dish||!data.who)return;
+  try{localStorage.setItem('xmasName',data.who)}catch(err){}
+  $('#go').disabled=true;
+  try{
+      const id=Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+      await db.doc('dishes/'+id).set({...data,created:Date.now()});
+    resetForm();$('#status').textContent='';
+  }catch(err){$('#status').textContent="Couldn't save that. Check your signal and try again."}
+  $('#go').disabled=false;
+});
+
+resetForm();
+render();
+$('#count').textContent='Loading the list…';
+
+const timer=setTimeout(()=>{$('#status').textContent='Still connecting… check your signal and reload.'},10000);
+try{
+  firebase.initializeApp(FIREBASE_CONFIG);
+  db=firebase.firestore();
+  db.collection('dishes').onSnapshot(snap=>{
+    clearTimeout(timer);$('#status').textContent='';
+    rows=snap.docs.map(s=>{const v=s.data();return{...v,id:s.id}}).sort((a,b)=>(a.created||0)-(b.created||0));
+    $('#go').disabled=false;
+    render();
+  },err=>{clearTimeout(timer);$('#status').textContent="Couldn't load the list. Reload to try again."});
+}catch(err){clearTimeout(timer);$('#status').textContent="Couldn't connect to the list. Reload to try again."}
+}
+</script>
+</body>
+</html>
