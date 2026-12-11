@@ -86,6 +86,7 @@ details#hungry{margin-top:14px}
 .cat{margin-top:6px}
 .cat h3{margin-top:16px}
 .text{margin:10px 0 0;font-weight:700}
+.or{text-align:center;color:var(--soft);font-weight:800;margin:0}
 h3.forb{color:#b00012;font-size:15px}
 .forbidden .row b{text-decoration:line-through;text-decoration-color:#b00012;opacity:.75}</style>
 </head>
@@ -116,10 +117,13 @@ h3.forb{color:#b00012;font-size:15px}
 <form id="form">
 <label>Your name<input id="who" required maxlength="60" autocomplete="given-name"></label>
 <div class="pick" id="pick">Pick a dish from the menu below</div>
+<p class="or">or type your own</p>
+<label>Your own dish<input id="own" maxlength="80" placeholder="e.g. Nan's famous lasagne"></label>
+<label>Which category is it?<select id="owncat"></select></label>
 <label><span id="notelabel">Note (optional)</span><input id="note" maxlength="120" placeholder="e.g. needs 20 mins in the oven"></label>
 <button class="go" id="go" disabled>Add to the list</button>
 </form>
-<p class="text">Want something that's not on the menu? Just text us.</p>
+<p class="text">Points go by category. Mains score the most!</p>
 </section>
 <section id="menu">
 <h2>The menu</h2>
@@ -184,6 +188,8 @@ const coursePts={Main:10,Veg:8,Side:4,Starter:3,Dessert:5,Other:1};
 const catOf=Object.fromEntries(menu.flatMap(([c,,ds])=>ds.map(d=>[d,c])));
 // Most wanted categories score a +5 bonus
 const wantedCats=['Extra mains','Veggie mains'];const BONUS=5;
+const catScore=c=>(catPts[c]||0)+(wantedCats.includes(c)?BONUS:0);
+const courseOfCat=Object.fromEntries(menu.map(([c,co])=>[c,co]));
 const ptsOf=d=>(catPts[catOf[d]]||0)+(wantedCats.includes(catOf[d])?BONUS:0);
 // Off-menu entries the hosts have OK'd (lowercase): these stay out of Forbidden
 const approved=['blue goo','pigs in blankets','christmas crackers','crisps and dips','doughnuts'];
@@ -242,7 +248,7 @@ const render=()=>{
   if(!rows.length){list.innerHTML='<p class="empty">Nothing yet. The turkey is lonely.</p>'}
   else{
     // Anything not on the menu (except the hosts' row) is a joke entry: it goes in Forbidden
-    const bad=x=>x.id!=='hosts'&&!courseOf[x.dish]&&!approved.includes(String(x.dish||'').toLowerCase().trim());
+    const bad=x=>x.id!=='hosts'&&!x.cat&&!courseOf[x.dish]&&!approved.includes(String(x.dish||'').toLowerCase().trim());
     const row=x=>`<div class="row"><div><b>${esc(x.dish)}</b>${x.note?`<span class="note">${esc(x.note)}</span>`:''}</div>${x.who?`<div class="who">${esc(x.who)}</div>`:''}</div>`;
     const forb=rows.filter(bad);
     list.innerHTML=courses.map(c=>{
@@ -252,7 +258,7 @@ const render=()=>{
   }
   const most=['Stuffing','Extra gravy','Yorkshire puddings','Carrots and parsnips','Nut roast','Bread sauce'].filter(i=>!countOf(i));
   const goals=[['Starter',4,'Starters'],['Side',10,'Sides'],['Veg',2,'Veggie mains'],['Dessert',5,'Desserts']];
-  const ok=rows.filter(x=>x.id!=='hosts'&&(courseOf[x.dish]||approved.includes(String(x.dish||'').toLowerCase().trim())));
+  const ok=rows.filter(x=>x.id!=='hosts'&&(x.cat||courseOf[x.dish]||approved.includes(String(x.dish||'').toLowerCase().trim())));
   $('#bars').innerHTML=goals.map(([c,n,l])=>{const k=ok.filter(r=>r.course===c).length,pc=Math.min(100,Math.round(k/n*100));return `<div class="bar"><span>${l}</span><div class="track"><div class="fill${k>=n?' ok':''}" style="width:${pc}%"></div></div><span>${k} / ${n}</span></div>`}).join('');
   $('#meter').innerHTML='<h2>Most wanted: Mains!</h2><p class="want">Mains and veggie mains get +5 bonus points ⭐ Pls bring lots of food.</p>';
   const isApproved=x=>approved.includes(String(x.dish||'').toLowerCase().trim());
@@ -260,15 +266,16 @@ const render=()=>{
   const flat=['blaise','hamish','pit','finn'];  // the hosts don't compete
   rows.filter(x=>x.id!=='hosts'&&x.who&&!flat.includes(String(x.who).trim().toLowerCase())).forEach(x=>{
     const k=String(x.who).trim().toLowerCase();
-    const p=courseOf[x.dish]?ptsOf(x.dish):isApproved(x)?(coursePts[x.course]||1):0;
+    const p=x.cat?catScore(x.cat):courseOf[x.dish]?ptsOf(x.dish):isApproved(x)?(coursePts[x.course]||1):0;
     (score[k]=score[k]||{name:String(x.who).trim(),pts:0,n:0}).pts+=p;score[k].n++;
   });
   const board=Object.values(score).sort((a,b)=>b.pts-a.pts||b.n-a.n);
   const medal=['🥇','🥈','🥉'];
-  $('#board').innerHTML=board.length?board.map((s,i)=>`<li><span>${medal[i]||(i+1)+'.'}</span><b>${esc(s.name)}</b><span class="sc${s.pts<0?' neg':''}">${s.pts} pts</span></li>`).join(''):'<li>No scores yet. Be first!</li>';  $('#count').textContent=(n=>n===1?'1 dish so far':n+' dishes so far')(rows.filter(x=>x.id==='hosts'||courseOf[x.dish]||approved.includes(String(x.dish||'').toLowerCase().trim())).length);
+  $('#board').innerHTML=board.length?board.map((s,i)=>`<li><span>${medal[i]||(i+1)+'.'}</span><b>${esc(s.name)}</b><span class="sc${s.pts<0?' neg':''}">${s.pts} pts</span></li>`).join(''):'<li>No scores yet. Be first!</li>';  $('#count').textContent=(n=>n===1?'1 dish so far':n+' dishes so far')(rows.filter(x=>x.id==='hosts'||x.cat||courseOf[x.dish]||approved.includes(String(x.dish||'').toLowerCase().trim())).length);
   renderMenu();
 };
 const choose=d=>{
+  $('#own').value='';
   chosen=d;renderPick();renderMenu();
   $('#notelabel').textContent=isOther(d)?'What is it? (so we know)':'Note (optional)';$('#note').placeholder=isOther(d)?'e.g. Nan\'s famous lasagne':'e.g. needs 20 mins in the oven';
   $('#formbox').scrollIntoView({behavior:'smooth',block:'center'});
@@ -288,20 +295,24 @@ $('#surprise').addEventListener('click',()=>{
 $('#form').addEventListener('submit',async e=>{
   e.preventDefault();if(!db)return;
   if(isBanned())return showBan();
-  if(!chosen){$('#status').textContent='';$('#pick').textContent='Pick a dish from the menu first!';$('#menu').scrollIntoView({behavior:'smooth'});return}
-  const data={dish:chosen,course:courseOf[chosen]||'Other',who:$('#who').value.trim(),note:$('#note').value.trim()};
+  const own=$('#own').value.trim();
+  if(!chosen&&!own){$('#status').textContent='';$('#pick').textContent='Pick a dish from the menu or type your own first!';$('#menu').scrollIntoView({behavior:'smooth'});return}
+  const cat=chosen?catOf[chosen]:$('#owncat').value;
+  const data={dish:chosen||own,cat,course:courseOfCat[cat]||'Other',who:$('#who').value.trim(),note:$('#note').value.trim()};
   if(!data.who)return;
-  if(isSilly(data)){alarm();return}
+  if(isSilly({who:data.who,note:data.note+' '+(own||'')})){alarm();return}
   try{localStorage.setItem('xmasName',data.who)}catch(err){}
   $('#go').disabled=true;
   try{
     const id=Date.now().toString(36)+Math.random().toString(36).slice(2,6);
     await db.doc('dishes/'+id).set({...data,created:Date.now()});
-    chosen='';$('#note').value='';renderPick();$('#status').textContent='';
+    chosen='';$('#note').value='';$('#own').value='';renderPick();$('#status').textContent='';
   }catch(err){$('#status').textContent="Couldn't save that. Check your signal and try again."}
   $('#go').disabled=false;
 });
 
+$('#owncat').innerHTML=menu.map(([c])=>c).sort((a,b)=>catScore(b)-catScore(a)).map(c=>`<option value="${esc(c)}">${esc(c)} (+${catScore(c)})</option>`).join('');
+$('#own').addEventListener('input',()=>{if($('#own').value.trim()&&chosen){chosen='';renderPick();renderMenu()}});
 renderPick();
 render();
 if(isBanned())showBan();
