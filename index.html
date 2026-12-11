@@ -167,6 +167,7 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const courses=['Main','Starter','Side','Veg','Dessert','Other'];
 // The menu: [category, course it files under, dishes]
 const menu=[
+ ['Classic sides','Side',['Yorkshire puddings','Stuffing','Pigs in blankets','Cranberry sauce','Gravy','Bread sauce','Sage and onion stuffing balls','Chestnut stuffing','Veggie stuffing','Veggie pigs in blankets','Veggie gravy','Cheese sauce']],
  ['Potatoes','Side',['Roast potatoes','Goose fat roasties','Mashed potatoes','Champ','Colcannon','Dauphinoise potatoes','Hasselback potatoes','Potato gratin','Boulangere potatoes','Sweet potato mash','Neeps and tatties','Garlic and rosemary potatoes','Crispy smashed potatoes','Potato croquettes','Duchess potatoes','Jacket potatoes','Rosti']],
  ['Veg sides','Side',['Roasted root veg','Roasted Mediterranean veg','Sprouts','Sprouts with bacon','Sprouts with chestnuts','Carrots and parsnips','Honey roast parsnips','Glazed carrots','Maple roast carrots','Braised red cabbage','Red cabbage','Cauliflower cheese','Broccoli cheese','Creamed leeks','Creamed spinach','Carrot and swede mash','Roast squash','Roast beetroot','Ratatouille','Braised fennel','Roast cauliflower','Green bean and bacon bake']],
  ['Breads','Side',['Garlic bread','Cheesy garlic bread','Focaccia','Cheese scones','Soda bread','Tear and share bread']],
@@ -179,18 +180,22 @@ const menu=[
  ['Cheese and homemade sweets','Dessert',['Cheese board','Tablet','Fudge','Chocolate truffles','Shortbread']]
 ];
 // Every category ends with an "Other" option, so something not listed still counts on the Hungry-o-meter
-const otherName={'Potatoes':'Other potato dish','Veg sides':'Other veg side','Breads':'Other bread','Salads and slaws':'Other salad','Starters':'Other starter','Party food':'Other party food','Veggie mains':'Other veggie main','Extra mains':'Other main','Desserts':'Other dessert','Cheese and homemade sweets':'Other homemade sweet'};
+const otherName={'Classic sides':'Other side','Potatoes':'Other potato dish','Veg sides':'Other veg side','Breads':'Other bread','Salads and slaws':'Other salad','Starters':'Other starter','Party food':'Other party food','Veggie mains':'Other veggie main','Extra mains':'Other main','Desserts':'Other dessert','Cheese and homemade sweets':'Other homemade sweet'};
 menu.forEach(m=>m[2].push(otherName[m[0]]||'Other '+m[0].toLowerCase()));
 const isOther=d=>/^Other /.test(d);
 // ---- Scores: points per dish, by category (forbidden entries lose points) ----
-const catPts={'Potatoes':5,'Veg sides':4,'Breads':2,'Salads and slaws':3,'Starters':4,'Party food':3,'Veggie mains':8,'Extra mains':10,'Desserts':5,'Cheese and homemade sweets':3};
+const catPts={'Classic sides':4,'Potatoes':5,'Veg sides':4,'Breads':2,'Salads and slaws':3,'Starters':4,'Party food':3,'Veggie mains':8,'Extra mains':10,'Desserts':5,'Cheese and homemade sweets':3};
 const coursePts={Main:10,Veg:8,Side:4,Starter:3,Dessert:5,Other:1};
 const catOf=Object.fromEntries(menu.flatMap(([c,,ds])=>ds.map(d=>[d,c])));
 // Most wanted categories score a +5 bonus
 const wantedCats=['Extra mains','Veggie mains'];const BONUS=5;
+// Single dishes on the Most wanted list also get the bonus, picked or typed (lowercase)
+const wantedDishes=['stuffing','sage and onion stuffing balls','chestnut stuffing','veggie stuffing','yorkshire pudding','yorkshire puddings','pigs in blankets','veggie pigs in blankets','roast veg','roasted root veg','roasted mediterranean veg','cranberry sauce'];
+const isWanted=d=>wantedDishes.includes(String(d||'').toLowerCase().trim());
+const scoreOf=(d,c)=>catScore(c)+(isWanted(d)&&!wantedCats.includes(c)?BONUS:0);
 const catScore=c=>(catPts[c]||0)+(wantedCats.includes(c)?BONUS:0);
 const courseOfCat=Object.fromEntries(menu.map(([c,co])=>[c,co]));
-const ptsOf=d=>(catPts[catOf[d]]||0)+(wantedCats.includes(catOf[d])?BONUS:0);
+const ptsOf=d=>scoreOf(d,catOf[d]);
 // Typed dishes the hosts have ruled forbidden (lowercase): Blaise reviews and tells Claude
 const forbidden=[];
 // Off-menu entries the hosts have OK'd (lowercase): these stay out of Forbidden
@@ -236,7 +241,7 @@ const renderMenu=()=>{
   const html=menu.map(([cat,,ds])=>{
     const hits=ds.filter(d=>!q||d.toLowerCase().includes(q)||cat.toLowerCase().includes(q));
     if(!hits.length)return'';
-    return `<div class="cat"><h3>${esc(cat)}${wantedCats.includes(cat)?' ⭐ most wanted, +5 bonus':''}</h3><div class="chips">${hits.map(d=>{const k=countOf(d);return `<button type="button" class="chip${d===chosen?' sel':''}${isOther(d)?' oth':''}" data-d="${esc(d)}">${esc(d)} <small class="pts">+${ptsOf(d)}</small>${k?`<small>×${k}</small>`:''}</button>`}).join('')}</div></div>`;
+    return `<div class="cat"><h3>${esc(cat)}${wantedCats.includes(cat)?' ⭐ most wanted, +5 bonus':''}</h3><div class="chips">${hits.map(d=>{const k=countOf(d);return `<button type="button" class="chip${d===chosen?' sel':''}${isOther(d)?' oth':''}" data-d="${esc(d)}">${isWanted(d)?'⭐ ':''}${esc(d)} <small class="pts">+${ptsOf(d)}</small>${k?`<small>×${k}</small>`:''}</button>`}).join('')}</div></div>`;
   }).join('');
   $('#cats').innerHTML=html||'<p class="empty">Nothing on the menu matches that. Text us if you want something special.</p>';
 };
@@ -262,13 +267,13 @@ const render=()=>{
   const goals=[['Starter',4,'Starters'],['Side',10,'Sides'],['Veg',2,'Veggie mains'],['Dessert',5,'Desserts']];
   const ok=rows.filter(x=>x.id!=='hosts'&&(x.cat||courseOf[x.dish]||approved.includes(String(x.dish||'').toLowerCase().trim())));
   $('#bars').innerHTML=goals.map(([c,n,l])=>{const k=ok.filter(r=>r.course===c).length,pc=Math.min(100,Math.round(k/n*100));return `<div class="bar"><span>${l}</span><div class="track"><div class="fill${k>=n?' ok':''}" style="width:${pc}%"></div></div><span>${k} / ${n}</span></div>`}).join('');
-  $('#meter').innerHTML='<h2>Most wanted: Mains!</h2><p class="want">Mains and veggie mains get +5 bonus points ⭐ Pls bring lots of food.</p>';
+  $('#meter').innerHTML='<h2>Most wanted</h2><p class="want">Mains, veggie mains, stuffing, Yorkshire puddings, more pigs in blankets, more roast veg, cranberry sauce</p><p class="sub2">⭐ Everything here gets +5 bonus points. Pls bring lots of food.</p>';
   const isApproved=x=>approved.includes(String(x.dish||'').toLowerCase().trim());
   const score={};
   const flat=['blaise','hamish','pit','finn'];  // the hosts don't compete
   rows.filter(x=>x.id!=='hosts'&&x.who&&!flat.includes(String(x.who).trim().toLowerCase())).forEach(x=>{
     const k=String(x.who).trim().toLowerCase();
-    const p=forbidden.includes(String(x.dish||'').toLowerCase().trim())?0:x.cat?catScore(x.cat):courseOf[x.dish]?ptsOf(x.dish):isApproved(x)?(coursePts[x.course]||1):0;
+    const p=forbidden.includes(String(x.dish||'').toLowerCase().trim())?0:x.cat?scoreOf(x.dish,x.cat):courseOf[x.dish]?ptsOf(x.dish):isApproved(x)?(coursePts[x.course]||1):0;
     (score[k]=score[k]||{name:String(x.who).trim(),pts:0,n:0}).pts+=p;score[k].n++;
   });
   const board=Object.values(score).sort((a,b)=>b.pts-a.pts||b.n-a.n);
