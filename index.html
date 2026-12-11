@@ -191,6 +191,8 @@ const wantedCats=['Extra mains','Veggie mains'];const BONUS=5;
 const catScore=c=>(catPts[c]||0)+(wantedCats.includes(c)?BONUS:0);
 const courseOfCat=Object.fromEntries(menu.map(([c,co])=>[c,co]));
 const ptsOf=d=>(catPts[catOf[d]]||0)+(wantedCats.includes(catOf[d])?BONUS:0);
+// Typed dishes the hosts have ruled forbidden (lowercase): Blaise reviews and tells Claude
+const forbidden=[];
 // Off-menu entries the hosts have OK'd (lowercase): these stay out of Forbidden
 const approved=['blue goo','pigs in blankets','christmas crackers','crisps and dips','doughnuts'];
 const courseOf=Object.fromEntries(menu.flatMap(([,c,ds])=>ds.map(d=>[d,c])));
@@ -248,7 +250,7 @@ const render=()=>{
   if(!rows.length){list.innerHTML='<p class="empty">Nothing yet. The turkey is lonely.</p>'}
   else{
     // Anything not on the menu (except the hosts' row) is a joke entry: it goes in Forbidden
-    const bad=x=>x.id!=='hosts'&&!x.cat&&!courseOf[x.dish]&&!approved.includes(String(x.dish||'').toLowerCase().trim());
+    const bad=x=>forbidden.includes(String(x.dish||'').toLowerCase().trim())||x.id!=='hosts'&&!x.cat&&!courseOf[x.dish]&&!approved.includes(String(x.dish||'').toLowerCase().trim());
     const row=x=>`<div class="row"><div><b>${esc(x.dish)}</b>${x.note?`<span class="note">${esc(x.note)}</span>`:''}</div>${x.who?`<div class="who">${esc(x.who)}</div>`:''}</div>`;
     const forb=rows.filter(bad);
     list.innerHTML=courses.map(c=>{
@@ -266,7 +268,7 @@ const render=()=>{
   const flat=['blaise','hamish','pit','finn'];  // the hosts don't compete
   rows.filter(x=>x.id!=='hosts'&&x.who&&!flat.includes(String(x.who).trim().toLowerCase())).forEach(x=>{
     const k=String(x.who).trim().toLowerCase();
-    const p=x.cat?catScore(x.cat):courseOf[x.dish]?ptsOf(x.dish):isApproved(x)?(coursePts[x.course]||1):0;
+    const p=forbidden.includes(String(x.dish||'').toLowerCase().trim())?0:x.cat?catScore(x.cat):courseOf[x.dish]?ptsOf(x.dish):isApproved(x)?(coursePts[x.course]||1):0;
     (score[k]=score[k]||{name:String(x.who).trim(),pts:0,n:0}).pts+=p;score[k].n++;
   });
   const board=Object.values(score).sort((a,b)=>b.pts-a.pts||b.n-a.n);
