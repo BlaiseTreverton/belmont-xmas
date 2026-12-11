@@ -98,7 +98,7 @@ footer{color:#a9c2b1;text-align:center;font-size:14px;padding:0 16px 32px}
 
 <div id="alarm" hidden role="alertdialog" aria-labelledby="alarmtitle">
 <div class="box">
-<h2 id="alarmtitle">⚠️ SILLY ENTRY DETECTED ⚠️</h2>
+<h2 id="alarmtitle">⚠️ FORBIDDEN BEHAVIOUR DETECTED ⚠️</h2>
 <p>We've hacked into your bank account.</p>
 <p>Your IP address and passport information are being sold to hitmen.</p>
 <div class="count" id="alarmcount">10</div>
@@ -139,7 +139,27 @@ const exactDish=['me','myself','nothing','nowt','nada','air','vibes','good vibes
 const fakeNames=['santa','santa claus','father christmas','rudolph','the grinch','grinch','your mum','ur mum','yo mama','hamish\'s mum','hamishs mum','mum','god','jesus','baby jesus','batman','me','anon','anonymous','idk','test'];
 const mashes=['asdf','qwer','zxcv','hjkl','sdfg','dfgh','wasd','uiop'];
 const wordHit=(t,w)=>new RegExp('(^|[^a-z])'+w.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'($|[^a-z])').test(t);
+// Allow-list: a dish must contain at least one of these words (plurals are fine)
+const foods=new Set(`turkey chicken beef pork lamb ham gammon duck goose venison sausage chipolata bacon pig blanket stuffing gravy bread sauce cranberry
+potato roastie roasty mash chip wedge parsnip carrot sprout cabbage kale broccoli cauliflower cheese leek pea bean greens spinach swede turnip squash pumpkin
+mushroom onion garlic beetroot sweetcorn corn tomato pepper courgette aubergine salad slaw coleslaw lettuce rocket cucumber beet celeriac yorkshire pudding
+nut roast wellington pie quiche tart pastry lasagne lasagna curry rice pasta noodle risotto stew casserole soup chowder bisque burger slider kebab wrap taco
+burrito nacho fajita pizza sandwich toastie samosa bhaji pakora dumpling gyoza spring roll sushi falafel hummus houmous dip crisp crisps tortilla salsa guacamole
+olive cracker oatcake biscuit rolls roll bap baguette focaccia loaf naan pitta flatbread scone crumpet pretzel popcorn nibble canape blini prawn salmon smoked
+fish cod haddock mackerel trout tuna crab lobster mussel scallop oyster tofu halloumi feta brie camembert stilton cheddar mozzarella goat paneer egg
+devilled scotch pate terrine chutney pickle relish jam jelly mustard mayo ketchup coleslaw dressing trifle pavlova profiterole eclair cake brownie cookie
+cheesecake crumble pudding christmas mince custard cream icecream ice gelato sorbet mousse tiramisu panettone stollen yule log fudge toffee chocolate truffle
+sweet sweets candy cane gingerbread shortbread flapjack muffin cupcake doughnut donut macaron meringue fruit berry strawberry raspberry blueberry apple pear
+orange clementine satsuma grape banana pineapple mango melon lemon lime cherry date fig plum rhubarb tart pie sticky treacle sponge roulade panna cotta
+waffle pancake crepe churro baklava wine red white rose prosecco champagne cava fizz beer lager ale cider stout ipa guinness whisky whiskey gin vodka rum
+tequila brandy port sherry baileys liqueur mulled punch cocktail mocktail juice lemonade coke cola soda tonic water squash cordial fanta sprite irn bru
+tea coffee hot milk eggnog snowball drink drinks mixer mixers napkin plate cup glass candle chair cutlery foil game games speaker decoration decorations
+tablet haggis neeps tatties cranachan clootie bon bonbon stovies skink tunnocks teacake caramel millionaire macaroni mac lentil chickpea quinoa couscous bulgur polenta gratin dauphinoise hasselback pigs board snack snacks platter grazing charcuterie salami chorizo prosciutto meat veg vegetable vegan veggie vegetarian gluten dessert starter side main
+`.split(/\s+/).filter(Boolean));
+const norm=w=>[w,w.replace(/ies$/,'y'),w.replace(/es$/,''),w.replace(/s$/,'')];
+const hasFood=d=>d.toLowerCase().replace(/[^a-z\s]/g,' ').split(/\s+/).some(w=>w&&norm(w).some(v=>foods.has(v)));
 const isSilly=({dish,who,note})=>{
+  if(!hasFood(dish))return true;                                       // not a known food or drink
   const d=dish.toLowerCase().trim(),n=who.toLowerCase().trim(),all=(dish+' '+who+' '+note).toLowerCase();
   const letters=dish.replace(/[^a-z]/gi,'');
   if(letters.length<3)return true;                                   // emoji-only or "x"
