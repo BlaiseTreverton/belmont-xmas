@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Christmas dinner sign-up</title>
-<meta name="claude:search" content="A live sign-up page for a shared Christmas dinner. Guests add the dish they are bringing and pick from a list of things still needed, and everyone sees the list update. Deep green festive page with a Muppet-style feast picture. Like a potluck or bring-a-dish sign-up sheet.">
+<meta name="claude:search" content="A live sign-up page for a shared Christmas dinner. Guests pick the dish they are bringing from a searchable menu by category, and everyone sees the list update. Deep green festive page with a Muppet-style feast picture. Like a potluck or bring-a-dish sign-up sheet.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@400;700;800&display=swap" rel="stylesheet">
 <style>
@@ -65,7 +65,17 @@ footer{color:#a9c2b1;text-align:center;font-size:14px;padding:0 16px 32px}
 .fill.ok{background:var(--gold)}
 .want{margin:0;color:var(--gold);font-weight:800;font-size:18px}
 .banned{background:#b00012;color:#fff;padding:12px;border-radius:10px;font-weight:800}
-</style>
+.pick{padding:12px;border-radius:10px;background:var(--field);border:2px dashed var(--line);font-weight:800}
+.pick.on{border:2px solid var(--red)}
+.pick button{background:none;color:var(--red);font-weight:800;min-height:32px;padding:0 6px;float:inline-end}
+.chip.sel{background:var(--red);color:#fff;border-color:var(--red)}
+.chip small{opacity:.7;font-weight:700;margin-inline-start:4px}
+#search{width:100%;margin:6px 0 4px}
+.cat{margin-top:6px}
+.cat h3{margin-top:16px}
+.text{margin:10px 0 0;font-weight:700}
+h3.forb{color:#b00012;font-size:15px}
+.forbidden .row b{text-decoration:line-through;text-decoration-color:#b00012;opacity:.75}</style>
 </head>
 <body>
 <img class="hero" src="hero.webp" alt="4 Belmont Street Christmas dinner, 14/12/26: the hosts' faces stuck onto a Muppet Christmas feast">
@@ -76,6 +86,7 @@ footer{color:#a9c2b1;text-align:center;font-size:14px;padding:0 16px 32px}
 </header>
 
 <section class="meter" id="meter" aria-label="Most wanted"></section>
+<main>
 <section>
 <h2>Who's bringing what (no takebacks)</h2>
 <p class="sub" id="count">Loading the list…</p>
@@ -85,28 +96,25 @@ footer{color:#a9c2b1;text-align:center;font-size:14px;padding:0 16px 32px}
 
 <aside>
 <section id="formbox">
-<h2 id="formtitle">Add your dish</h2>
-<p class="sub" id="surprisemsg" hidden></p>
+<h2>Add your dish</h2>
 <form id="form">
-<p class="sub">Bring whatever you fancy, it doesn't have to be on the ideas list.</p>
-<label>What you're bringing<input id="dish" required maxlength="80" placeholder="Type anything, e.g. Nan's trifle"></label>
-<label>Course<select id="course"></select></label>
 <label>Your name<input id="who" required maxlength="60" autocomplete="given-name"></label>
+<div class="pick" id="pick">Pick a dish from the menu below</div>
 <label>Note (optional)<input id="note" maxlength="120" placeholder="e.g. needs 20 mins in the oven"></label>
 <button class="go" id="go" disabled>Add to the list</button>
-
 </form>
+<p class="text">Want something that's not on the menu? Just text us.</p>
 </section>
-<section>
-<h2>The table is crying out for</h2>
-<p class="sub">Ideas if you're stuck. Tap one to be a hero, or make up your own.</p>
+<section id="menu">
+<h2>The menu</h2>
+<p class="sub">Tap a dish to pick it. Lots of sides are fine twice.</p>
+<input id="search" type="search" placeholder="Search, e.g. potato" aria-label="Search the menu" autocomplete="off">
 <button type="button" class="surprise" id="surprise">🎲 Surprise me</button>
-<div class="chips" id="ideas"></div>
+<div id="cats"></div>
 </section>
 </aside>
 </main>
 <footer>It's going to be a squeeze btw!</footer>
-
 <div id="alarm" hidden role="alertdialog" aria-labelledby="alarmtitle">
 <div class="box">
 <h2 id="alarmtitle">⚠️ FORBIDDEN BEHAVIOUR DETECTED ⚠️</h2>
@@ -137,50 +145,35 @@ const FIREBASE_CONFIG = {
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const courses=['Main','Starter','Side','Veg','Dessert','Other'];
-const ideas=['Pigs in blankets','Stuffing','Extra gravy','Bread sauce','Cranberry sauce','Yorkshire puddings','Mashed potatoes','Dauphinoise potatoes','Neeps and tatties','Honey roast parsnips','Carrots and parsnips','Sprouts','Braised red cabbage','Green beans','Peas','Cauliflower cheese','Macaroni cheese','Garlic bread','Bread rolls and butter','Coleslaw','Salad','Nut roast','Mushroom wellington','Veggie lasagne','Soup','Prawn cocktail','Smoked salmon blinis','Haggis bon bons','Sausage rolls','Devilled eggs','Hummus and dips','Crisps and dips','Cheese and crackers','Cheese board','Christmas pudding','Mince pies','Trifle','Sticky toffee pudding','Yule log','Cheesecake','Tiramisu','Brownies','Cookies','Ice cream','Custard','Cream','Tablet','Shortbread','Chocolates','Christmas crackers','Napkins','Paper plates','Candles'];
-let db=null,rows=[];
-$('#course').innerHTML=courses.map(c=>`<option>${c}</option>`).join('');
+// The menu: [category, course it files under, dishes]
+const menu=[
+ ['Trimmings','Side',['Pigs in blankets','Stuffing','Stuffing balls','Extra gravy','Bread sauce','Cranberry sauce','Yorkshire puddings','Sausages','Apple sauce','Mint sauce','Horseradish']],
+ ['Potatoes','Side',['Roast potatoes','Mashed potatoes','Dauphinoise potatoes','Hasselback potatoes','Potato gratin','Sweet potato mash','Neeps and tatties','Garlic and rosemary potatoes']],
+ ['Veg sides','Side',['Sprouts','Sprouts with bacon','Carrots and parsnips','Honey roast parsnips','Glazed carrots','Braised red cabbage','Red cabbage','Green beans','Peas','Broccoli','Cauliflower cheese','Roasted root veg','Buttered leeks','Creamed spinach','Mashed swede','Roast squash','Corn on the cob']],
+ ['Breads and salads','Side',['Garlic bread','Bread rolls and butter','Focaccia','Coleslaw','Green salad','Pasta salad','Potato salad','Couscous salad','Beetroot salad','Waldorf salad']],
+ ['Starters and nibbles','Starter',['Soup','Prawn cocktail','Smoked salmon blinis','Haggis bon bons','Sausage rolls','Scotch eggs','Devilled eggs','Mini quiches','Hummus and dips','Crisps and dips','Nachos','Cheese and crackers','Pate and toast','Bruschetta','Garlic mushrooms','Olives','Spring rolls','Samosas','Onion bhajis','Chicken wings','Mozzarella sticks']],
+ ['Veggie mains','Veg',['Nut roast','Mushroom wellington','Veggie lasagne','Veggie curry','Lentil shepherd\'s pie','Stuffed peppers','Halloumi skewers','Butternut squash risotto']],
+ ['Extra mains','Main',['Glazed ham','Roast chicken','Beef brisket','Side of salmon','Macaroni cheese','Chilli','Lasagne','Curry']],
+ ['Desserts','Dessert',['Christmas pudding','Mince pies','Trifle','Sticky toffee pudding','Yule log','Cheesecake','Tiramisu','Pavlova','Profiteroles','Apple crumble','Banoffee pie','Chocolate mousse','Lemon tart','Eton mess','Cranachan','Bread and butter pudding','Christmas cake','Brownies','Cookies','Rocky road','Millionaire\'s shortbread','Panettone','Gingerbread']],
+ ['Dessert extras','Dessert',['Ice cream','Custard','Cream','Brandy butter']],
+ ['Sweets and cheese','Dessert',['Cheese board','Tablet','Shortbread','Chocolates','Fudge','Chocolate truffles','Clementines','Grapes']],
+ ['Table extras','Other',['Christmas crackers','Napkins','Paper plates','Candles','Foil trays','Extra chairs']]
+];
+const courseOf=Object.fromEntries(menu.flatMap(([,c,ds])=>ds.map(d=>[d,c])));
+let db=null,rows=[],chosen='';
 try{const n=localStorage.getItem('xmasName');if(n)$('#who').value=n}catch(e){}
 
-// ---- Silly-entry police ----
-// Inside jokes go in this list (lowercase). Any dish, name or note containing one gets flagged.
+// ---- Silly-name police (dishes come from the menu, so only names and notes are checked) ----
 const insideJokes=[];
-const rude=['shit','fuck','piss','wank','cock','dick','willy','fart','poo','poop','turd','bum','arse','boobs','tits','cum','sex','crack','cocaine','weed','ket','gyat','oiled','self','goo'];
-const exactDish=['me','myself','nothing','nowt','nada','air','vibes','good vibes','love','hugs','my presence','presence','myself lol','idk','dunno','test','lol','lmao','na','n/a','none','no','nothing lol','my body','a smile','happiness','joy','emotional support'];
-const fakeNames=['santa','santa claus','father christmas','rudolph','the grinch','grinch','your mum','ur mum','yo mama','hamish\'s mum','hamishs mum','mum','god','jesus','baby jesus','batman','me','anon','anonymous','idk','test'];
+const rude=['shit','fuck','piss','wank','cock','dick','willy','fart','poo','poop','turd','bum','arse','boobs','tits','cum','sex','cocaine','weed','ket','gyat','oiled'];
+const fakeNames=['santa','santa claus','father christmas','rudolph','the grinch','grinch','your mum','ur mum','yo mama','hamish\'s mum','hamishs mum','mum','god','jesus','baby jesus','batman','me','anon','anonymous','idk','test','nobody','no one'];
 const mashes=['asdf','qwer','zxcv','hjkl','sdfg','dfgh','wasd','uiop'];
 const wordHit=(t,w)=>new RegExp('(^|[^a-z])'+w.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'($|[^a-z])').test(t);
-// Allow-list: a dish must contain at least one of these words (plurals are fine)
-const foods=new Set(`turkey chicken beef pork lamb ham gammon duck goose venison sausage chipolata bacon pig blanket stuffing gravy bread sauce cranberry
-potato roastie roasty mash chip wedge parsnip carrot sprout cabbage kale broccoli cauliflower cheese leek pea bean greens spinach swede turnip squash pumpkin
-mushroom onion garlic beetroot sweetcorn corn tomato pepper courgette aubergine salad slaw coleslaw lettuce rocket cucumber beet celeriac yorkshire pudding
-nut roast wellington pie quiche tart pastry lasagne lasagna curry rice pasta noodle risotto stew casserole soup chowder bisque burger slider kebab wrap taco
-burrito nacho fajita pizza sandwich toastie samosa bhaji pakora dumpling gyoza spring roll sushi falafel hummus houmous dip crisp crisps tortilla salsa guacamole
-olive cracker oatcake biscuit rolls roll bap baguette focaccia loaf naan pitta flatbread scone crumpet pretzel popcorn nibble canape blini prawn salmon smoked
-fish cod haddock mackerel trout tuna crab lobster mussel scallop oyster tofu halloumi feta brie camembert stilton cheddar mozzarella goat paneer egg
-devilled scotch pate terrine chutney pickle relish jam jelly mustard mayo ketchup coleslaw dressing trifle pavlova profiterole eclair cake brownie cookie
-cheesecake crumble pudding christmas mince custard cream icecream ice gelato sorbet mousse tiramisu panettone stollen yule log fudge toffee chocolate truffle
-sweet sweets candy cane gingerbread shortbread flapjack muffin cupcake doughnut donut macaron meringue fruit berry strawberry raspberry blueberry apple pear
-orange clementine satsuma grape banana pineapple mango melon lemon lime cherry date fig plum rhubarb tart pie sticky treacle sponge roulade panna cotta
-waffle pancake crepe churro baklava wine red white rose prosecco champagne cava fizz beer lager ale cider stout ipa guinness whisky whiskey gin vodka rum
-tequila brandy port sherry baileys liqueur mulled punch cocktail mocktail juice lemonade coke cola soda tonic water squash cordial fanta sprite irn bru
-tea coffee hot milk eggnog snowball drink drinks mixer mixers napkin plate cup glass candle chair cutlery foil game games speaker decoration decorations
-tablet haggis neeps tatties cranachan clootie bon bonbon stovies skink tunnocks teacake caramel millionaire macaroni mac lentil chickpea quinoa couscous bulgur polenta gratin dauphinoise hasselback pigs board snack snacks platter grazing charcuterie salami chorizo prosciutto meat veg vegetable vegan veggie vegetarian gluten dessert starter side main
-`.split(/\s+/).filter(Boolean));
-const norm=w=>[w,w.replace(/ies$/,'y'),w.replace(/es$/,''),w.replace(/s$/,'')];
-const hasFood=d=>d.toLowerCase().replace(/[^a-z\s]/g,' ').split(/\s+/).some(w=>w&&norm(w).some(v=>foods.has(v)));
-const drinkWords=new Set('wine red white rose prosecco champagne cava fizz beer beers lager ale cider stout ipa guinness whisky whiskey gin vodka rum tequila brandy port sherry baileys liqueur mulled punch cocktail mocktail juice lemonade coke cola soda tonic water squash cordial fanta sprite irn bru drink drinks mixer mixers booze bottle bottles can cans ice'.split(' '));
-const isDrink=d=>{const w=d.toLowerCase().replace(/[^a-z\s]/g,' ').split(/\s+/).filter(Boolean);return w.length>0&&w.some(x=>norm(x).some(v=>drinkWords.has(v)))&&!w.some(x=>norm(x).some(v=>foods.has(v)&&!drinkWords.has(v)&&!['red','white','hot','sweet','orange','lemon','lime','cherry','apple','port','punch'].includes(v)))};
-const isSilly=({dish,who,note})=>{
-  if(!hasFood(dish))return true;                                       // not a known food or drink
-  const d=dish.toLowerCase().trim(),n=who.toLowerCase().trim(),all=(dish+' '+who+' '+note).toLowerCase();
-  const letters=dish.replace(/[^a-z]/gi,'');
-  if(letters.length<3)return true;                                   // emoji-only or "x"
-  if(letters.length>=6&&dish===dish.toUpperCase())return true;       // SHOUTING
-  if(/(.)\1{3,}/i.test(all))return true;                             // zzzzzz
-  if(/\b[b-df-hj-np-tv-xz]{5,}\b/i.test(dish))return true;           // no vowels: "fghjk"
-  if(mashes.some(m=>all.includes(m)))return true;                    // keyboard mash
-  if(exactDish.includes(d.replace(/[!.?]+$/,'')))return true;
+const isSilly=({who,note})=>{
+  const n=who.toLowerCase().trim(),all=(who+' '+note).toLowerCase();
+  if(who.replace(/[^a-z]/gi,'').length<2)return true;
+  if(/(.)\1{3,}/i.test(all))return true;
+  if(mashes.some(m=>all.includes(m)))return true;
   if(fakeNames.includes(n.replace(/[!.?]+$/,'')))return true;
   if(rude.some(w=>wordHit(all,w)))return true;
   if(insideJokes.some(w=>all.includes(w)))return true;
@@ -199,66 +192,75 @@ const alarm=()=>{
   let c=10;$('#alarmcount').textContent=c;clearInterval(tick);
   tick=setInterval(()=>{c=Math.max(0,c-1);$('#alarmcount').textContent=c;if(!c)clearInterval(tick)},1000);
 };
-$('#alarmok').addEventListener('click',()=>{clearInterval(tick);$('#alarm').hidden=true;if(isBanned())showBan();else $('#dish').focus()});
+$('#alarmok').addEventListener('click',()=>{clearInterval(tick);$('#alarm').hidden=true;if(isBanned())showBan();else $('#who').focus()});
 
+const countOf=d=>rows.filter(r=>String(r.dish||'').toLowerCase()===d.toLowerCase()).length;
+const renderMenu=()=>{
+  const q=$('#search').value.trim().toLowerCase();
+  const html=menu.map(([cat,,ds])=>{
+    const hits=ds.filter(d=>!q||d.toLowerCase().includes(q)||cat.toLowerCase().includes(q));
+    if(!hits.length)return'';
+    return `<div class="cat"><h3>${esc(cat)}</h3><div class="chips">${hits.map(d=>{const k=countOf(d);return `<button type="button" class="chip${d===chosen?' sel':''}" data-d="${esc(d)}">${esc(d)}${k?`<small>×${k}</small>`:''}</button>`}).join('')}</div></div>`;
+  }).join('');
+  $('#cats').innerHTML=html||'<p class="empty">Nothing on the menu matches that. Text us if you want something special.</p>';
+};
+const renderPick=()=>{
+  const p=$('#pick');
+  if(chosen){p.className='pick on';p.innerHTML=`You're bringing: ${esc(chosen)} <button type="button" id="unpick" aria-label="Change dish">Change</button>`}
+  else{p.className='pick';p.textContent='Pick a dish from the menu below'}
+};
 const render=()=>{
   const list=$('#list');
   if(!rows.length){list.innerHTML='<p class="empty">Nothing yet. The turkey is lonely.</p>'}
-  else list.innerHTML=courses.map(c=>{
-    const r=rows.filter(x=>(courses.includes(x.course)?x.course:'Other')===c);
-    if(!r.length)return'';
-    return `<h3>${c}</h3>`+r.map(x=>`<div class="row" data-id="${esc(x.id)}"><div><b>${esc(x.dish)}</b>${x.note?`<span class="note">${esc(x.note)}</span>`:''}</div>${x.who?`<div class="who">${esc(x.who)}</div>`:''}</div>`).join('');
-  }).join('');
-  const taken=rows.map(r=>String(r.dish||'').toLowerCase());
-  const free=ideas.filter(i=>!taken.some(t=>t.includes(i.toLowerCase())));
-  $('#ideas').innerHTML=free.length?free.map(i=>`<button class="chip">${esc(i)}</button>`).join(''):'<p class="empty">All covered. Absolute legends.</p>';
-  const most=['Stuffing','Extra gravy','Yorkshire puddings','Carrots and parsnips','Veggie main','Bread sauce'].filter(i=>!rows.some(r=>String(r.dish||'').toLowerCase().includes(i.toLowerCase().replace('extra ',''))));
+  else{
+    // Anything not on the menu (except the hosts' row) is a joke entry: it goes in Forbidden
+    const bad=x=>x.id!=='hosts'&&!courseOf[x.dish];
+    const row=x=>`<div class="row"><div><b>${esc(x.dish)}</b>${x.note?`<span class="note">${esc(x.note)}</span>`:''}</div>${x.who?`<div class="who">${esc(x.who)}</div>`:''}</div>`;
+    const forb=rows.filter(bad);
+    list.innerHTML=courses.map(c=>{
+      const r=rows.filter(x=>!bad(x)&&(courses.includes(x.course)?x.course:'Other')===c);
+      return r.length?`<h3>${c}</h3>`+r.map(row).join(''):'';
+    }).join('')+(forb.length?`<h3 class="forb">Forbidden 🚫</h3><div class="forbidden">${forb.map(row).join('')}</div>`:'');
+  }
+  const most=['Stuffing','Extra gravy','Yorkshire puddings','Carrots and parsnips','Nut roast','Bread sauce'].filter(i=>!countOf(i));
   $('#meter').hidden=!most.length;$('#meter').innerHTML=most.length?`<h2>Most wanted</h2><p class="want">${most.map(esc).join(', ')}</p>`:'';
-  $('#count').textContent=rows.length===1?'1 dish so far':rows.length+' dishes so far';
+  $('#count').textContent=(n=>n===1?'1 dish so far':n+' dishes so far')(rows.filter(x=>x.id==='hosts'||courseOf[x.dish]).length);
+  renderMenu();
 };
-
-const resetForm=()=>{
-  $('#dish').value='';$('#note').value='';$('#course').value='Side';
-  $('#go').textContent='Add to the list';
-};
-
-const pick=(name)=>{
-  resetForm();
-  $('#dish').value=name;
-  const v=name.toLowerCase();
-  $('#course').value=/pudding|pie|trifle|cheesecake|brownie|log|tiramisu|toffee|cream|custard|tablet|shortbread|chocolate|cookie|cheese board/.test(v)&&!/yorkshire/.test(v)?'Dessert':/drink|^ice$|wine|beer|prosecco|cider|juice|bru/.test(v)?'Drinks':/veggie|nut roast|wellington|lasagne/.test(v)?'Veg':/soup|prawn|blini|hummus|dip|bon bon|egg|sausage roll|cracker(?!s\b)/.test(v)?'Starter':/christmas cracker|napkin|plate|candle/.test(v)?'Other':'Side';
+const choose=d=>{
+  chosen=d;renderPick();renderMenu();
   $('#formbox').scrollIntoView({behavior:'smooth',block:'center'});
   ($('#who').value?$('#go'):$('#who')).focus({preventScroll:true});
 };
-$('#ideas').addEventListener('click',e=>{const c=e.target.closest('.chip');if(c){$('#surprisemsg').hidden=true;pick(c.textContent)}});
+$('#cats').addEventListener('click',e=>{const c=e.target.closest('.chip');if(c)choose(c.dataset.d)});
+$('#pick').addEventListener('click',e=>{if(e.target.id==='unpick'){chosen='';renderPick();renderMenu();$('#menu').scrollIntoView({behavior:'smooth'})}});
+$('#search').addEventListener('input',renderMenu);
 $('#surprise').addEventListener('click',()=>{
-  const free=[...document.querySelectorAll('#ideas .chip')].map(c=>c.textContent).filter(x=>x!==$('#dish').value);
-  if(!free.length)return;
-  const x=free[Math.floor(Math.random()*free.length)];
-  pick(x);
-  $('#surprisemsg').hidden=false;$('#surprisemsg').textContent='You got: '+x+'. Like it? Add it to the list. If not, press Surprise me again.';
+  const all=menu.flatMap(([,,ds])=>ds).filter(d=>courseOf[d]!=='Other'&&d!==chosen);
+  const fresh=all.filter(d=>!countOf(d));
+  const pool=fresh.length?fresh:all;
+  choose(pool[Math.floor(Math.random()*pool.length)]);
+  $('#pick').insertAdjacentHTML('beforeend','<div class="note">Like it? Add it to the list. If not, press Surprise me again.</div>');
 });
-
-
 
 $('#form').addEventListener('submit',async e=>{
   e.preventDefault();if(!db)return;
-  const data={dish:$('#dish').value.trim(),course:$('#course').value,who:$('#who').value.trim(),note:$('#note').value.trim()};
-  if(!data.dish||!data.who)return;
   if(isBanned())return showBan();
-  if(isDrink(data.dish)){$('#status').textContent='Drinks are BYOB, so no need to list them. This list is food only!';$('#formbox').scrollIntoView({block:'center'});return}
+  if(!chosen){$('#status').textContent='';$('#pick').textContent='Pick a dish from the menu first!';$('#menu').scrollIntoView({behavior:'smooth'});return}
+  const data={dish:chosen,course:courseOf[chosen]||'Other',who:$('#who').value.trim(),note:$('#note').value.trim()};
+  if(!data.who)return;
   if(isSilly(data)){alarm();return}
   try{localStorage.setItem('xmasName',data.who)}catch(err){}
   $('#go').disabled=true;
   try{
-      const id=Date.now().toString(36)+Math.random().toString(36).slice(2,6);
-      await db.doc('dishes/'+id).set({...data,created:Date.now()});
-    resetForm();$('#status').textContent='';
+    const id=Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+    await db.doc('dishes/'+id).set({...data,created:Date.now()});
+    chosen='';$('#note').value='';renderPick();$('#status').textContent='';
   }catch(err){$('#status').textContent="Couldn't save that. Check your signal and try again."}
   $('#go').disabled=false;
 });
 
-resetForm();
+renderPick();
 render();
 if(isBanned())showBan();
 $('#count').textContent='Loading the list…';
@@ -270,7 +272,7 @@ try{
   db.collection('dishes').onSnapshot(snap=>{
     clearTimeout(timer);$('#status').textContent='';
     rows=snap.docs.map(s=>{const v=s.data();return{...v,id:s.id}}).filter(r=>r.course!=='Drinks').sort((a,b)=>(a.created||0)-(b.created||0));
-    $('#go').disabled=false;
+    if(!isBanned())$('#go').disabled=false;
     render();
   },err=>{clearTimeout(timer);$('#status').textContent="Couldn't load the list. Reload to try again."});
 }catch(err){clearTimeout(timer);$('#status').textContent="Couldn't connect to the list. Reload to try again."}
