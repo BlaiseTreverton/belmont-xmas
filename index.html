@@ -126,7 +126,7 @@ const FIREBASE_CONFIG = {
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const courses=['Main','Starter','Side','Veg','Dessert','Drinks','Other'];
-const ideas=['Pigs in blankets','Stuffing','Extra gravy','Cranberry sauce','Carrots and parsnips','Sprouts','Red cabbage','Cauliflower cheese','Veggie main','Cheese board','Mince pies','Christmas crackers','Wine','Beers','Ice'];
+const ideas=['Pigs in blankets','Stuffing','Extra gravy','Bread sauce','Cranberry sauce','Yorkshire puddings','Mashed potatoes','Dauphinoise potatoes','Neeps and tatties','Honey roast parsnips','Carrots and parsnips','Sprouts','Braised red cabbage','Green beans','Peas','Cauliflower cheese','Macaroni cheese','Garlic bread','Bread rolls and butter','Coleslaw','Salad','Nut roast','Mushroom wellington','Veggie lasagne','Soup','Prawn cocktail','Smoked salmon blinis','Haggis bon bons','Sausage rolls','Devilled eggs','Hummus and dips','Crisps and dips','Cheese and crackers','Cheese board','Christmas pudding','Mince pies','Trifle','Sticky toffee pudding','Yule log','Cheesecake','Tiramisu','Brownies','Cookies','Ice cream','Custard','Cream','Tablet','Shortbread','Chocolates','Mulled wine','Wine','Beers','Prosecco','Cider','Soft drinks','Orange juice','Irn Bru','Ice','Christmas crackers','Napkins','Paper plates','Candles'];
 let db=null,rows=[];
 $('#course').innerHTML=courses.map(c=>`<option>${c}</option>`).join('');
 try{const n=localStorage.getItem('xmasName');if(n)$('#who').value=n}catch(e){}
@@ -211,7 +211,8 @@ $('#ideas').addEventListener('click',e=>{
   const c=e.target.closest('.chip');if(!c)return;
   resetForm();
   $('#dish').value=c.textContent;
-  $('#course').value=/drink|ice|wine|beer/i.test(c.textContent)?'Drinks':/pies|cheese board/i.test(c.textContent)?'Dessert':/veggie/i.test(c.textContent)?'Veg':/cracker/i.test(c.textContent)?'Other':'Side';
+  const v=c.textContent.toLowerCase();
+  $('#course').value=/pudding|pie|trifle|cheesecake|brownie|log|tiramisu|toffee|cream|custard|tablet|shortbread|chocolate|cookie|cheese board/.test(v)&&!/yorkshire/.test(v)?'Dessert':/drink|^ice$|wine|beer|prosecco|cider|juice|bru/.test(v)?'Drinks':/veggie|nut roast|wellington|lasagne/.test(v)?'Veg':/soup|prawn|blini|hummus|dip|bon bon|egg|sausage roll|cracker(?!s\b)/.test(v)?'Starter':/christmas cracker|napkin|plate|candle/.test(v)?'Other':'Side';
   $('#formbox').scrollIntoView({behavior:'smooth',block:'center'});
   ($('#who').value?$('#go'):$('#who')).focus({preventScroll:true});
 });
