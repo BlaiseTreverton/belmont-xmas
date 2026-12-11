@@ -63,6 +63,10 @@ footer{color:#a9c2b1;text-align:center;font-size:14px;padding:0 16px 32px}
 .track{height:18px;background:#25503a;border-radius:9px;overflow:hidden}
 .fill{height:100%;background:var(--red);border-radius:9px}
 .fill.ok{background:var(--gold)}
+details#hungry{margin-top:14px}
+#hungry summary{cursor:pointer;font-weight:800;color:#fff;min-height:44px;display:flex;align-items:center;gap:8px}
+#hungry summary::before{content:'▸';color:var(--gold)}
+#hungry[open] summary::before{content:'▾'}
 .want{margin:0;color:var(--gold);font-weight:800;font-size:18px}
 .banned{background:#b00012;color:#fff;padding:12px;border-radius:10px;font-weight:800}
 .pick{padding:12px;border-radius:10px;background:var(--field);border:2px dashed var(--line);font-weight:800}
@@ -85,7 +89,10 @@ h3.forb{color:#b00012;font-size:15px}
 <p>Head chef Hamish, with Blaise, Pit and Finn, is doing the main and most of the heavy lifting. We've got 30 people to feed, so lowkey we need as much help as we can get. Please bring a dish! Put it on the list below so we don't end up with five trifles and zero gravy. <b>Bring your own booze.</b> The list is for food only.</p>
 </header>
 
-<section class="meter" id="meter" aria-label="Most wanted"></section>
+<section class="meter" aria-label="Most wanted">
+<div id="meter"></div>
+<details id="hungry"><summary>Hungry-o-meter: how fed are 30 people?</summary><div id="bars"></div></details>
+</section>
 <main>
 <section>
 <h2>Who's bringing what (no takebacks)</h2>
@@ -225,7 +232,10 @@ const render=()=>{
     }).join('')+(forb.length?`<h3 class="forb">Forbidden 🚫</h3><div class="forbidden">${forb.map(row).join('')}</div>`:'');
   }
   const most=['Stuffing','Extra gravy','Yorkshire puddings','Carrots and parsnips','Nut roast','Bread sauce'].filter(i=>!countOf(i));
-  $('#meter').hidden=!most.length;$('#meter').innerHTML=most.length?`<h2>Most wanted</h2><p class="want">${most.map(esc).join(', ')}</p>`:'';
+  const goals=[['Starter',4,'Starters'],['Side',10,'Sides'],['Veg',2,'Veggie mains'],['Dessert',5,'Desserts']];
+  const ok=rows.filter(x=>x.id!=='hosts'&&(courseOf[x.dish]||approved.includes(String(x.dish||'').toLowerCase().trim())));
+  $('#bars').innerHTML=goals.map(([c,n,l])=>{const k=ok.filter(r=>r.course===c).length,pc=Math.min(100,Math.round(k/n*100));return `<div class="bar"><span>${l}</span><div class="track"><div class="fill${k>=n?' ok':''}" style="width:${pc}%"></div></div><span>${k} / ${n}</span></div>`}).join('');
+  $('#meter').innerHTML=most.length?`<h2>Most wanted</h2><p class="want">${most.map(esc).join(', ')}</p>`:'<h2>Most wanted: all covered!</h2>';
   $('#count').textContent=(n=>n===1?'1 dish so far':n+' dishes so far')(rows.filter(x=>x.id==='hosts'||courseOf[x.dish]||approved.includes(String(x.dish||'').toLowerCase().trim())).length);
   renderMenu();
 };
