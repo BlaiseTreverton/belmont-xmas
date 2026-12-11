@@ -73,7 +73,15 @@ details#hungry{margin-top:14px}
 .pick.on{border:2px solid var(--red)}
 .pick button{background:none;color:var(--red);font-weight:800;min-height:32px;padding:0 6px;float:inline-end}
 .chip.sel{background:var(--red);color:#fff;border-color:var(--red)}
-.chip.oth{border-style:dashed}opacity:.7;font-weight:700;margin-inline-start:4px}
+.chip.oth{border-style:dashed}
+.scores{margin-top:16px}
+.sub2{color:#d8e6dc;font-size:15px;margin:0 0 8px}
+#board{list-style:none;margin:0;padding:0;display:grid;gap:4px}
+#board li{display:grid;grid-template-columns:2.2em minmax(0,1fr) auto;gap:8px;align-items:center;padding:6px 10px;background:#15301f;border-radius:10px}
+#board .sc{font-weight:800;color:var(--gold)}
+#board .sc.neg{color:#ff6b6b}
+.chip .pts{color:var(--gold);opacity:1}
+.chip.sel .pts{color:#fff}opacity:.7;font-weight:700;margin-inline-start:4px}
 #search{width:100%;margin:6px 0 4px}
 .cat{margin-top:6px}
 .cat h3{margin-top:16px}
@@ -91,6 +99,7 @@ h3.forb{color:#b00012;font-size:15px}
 
 <section class="meter" aria-label="Most wanted">
 <div id="meter"></div>
+<div class="scores"><h2>Scran scoreboard</h2><p class="sub2">Every dish scores points. Bigger dish, more points. Bring two, score twice. Forbidden entries lose 5. We'll adjust your score accordingly on the night. <b>Highest score wins a mystery prize 🎁, announced at the table!</b></p><ol id="board"></ol></div>
 <details id="hungry"><summary>Hungry-o-meter (click me): how fed are 30 people?</summary><div id="bars"></div></details>
 </section>
 <main>
@@ -169,8 +178,15 @@ const menu=[
 const otherName={'Potatoes':'Other potato dish','Veg sides':'Other veg side','Breads':'Other bread','Salads and slaws':'Other salad','Starters':'Other starter','Party food':'Other party food','Veggie mains':'Other veggie main','Extra mains':'Other main','Desserts':'Other dessert','Cheese and homemade sweets':'Other homemade sweet'};
 menu.forEach(m=>m[2].push(otherName[m[0]]||'Other '+m[0].toLowerCase()));
 const isOther=d=>/^Other /.test(d);
+// ---- Scores: points per dish, by category (forbidden entries lose points) ----
+const catPts={'Potatoes':5,'Veg sides':4,'Breads':2,'Salads and slaws':3,'Starters':4,'Party food':3,'Veggie mains':8,'Extra mains':10,'Desserts':5,'Cheese and homemade sweets':3};
+const coursePts={Main:10,Veg:8,Side:4,Starter:3,Dessert:5,Other:1};
+const catOf=Object.fromEntries(menu.flatMap(([c,,ds])=>ds.map(d=>[d,c])));
+// Most wanted categories score a +5 bonus
+const wantedCats=['Extra mains','Veggie mains'];const BONUS=5;
+const ptsOf=d=>(catPts[catOf[d]]||0)+(wantedCats.includes(catOf[d])?BONUS:0);
 // Off-menu entries the hosts have OK'd (lowercase): these stay out of Forbidden
-const approved=['blue goo','ice ice baby 🧊','ice ice baby','pigs in blankets','christmas crackers','crisps and dips','doughnuts'];
+const approved=['blue goo','pigs in blankets','christmas crackers','crisps and dips','doughnuts'];
 const courseOf=Object.fromEntries(menu.flatMap(([,c,ds])=>ds.map(d=>[d,c])));
 let db=null,rows=[],chosen='';
 try{const n=localStorage.getItem('xmasName');if(n)$('#who').value=n}catch(e){}
@@ -212,7 +228,7 @@ const renderMenu=()=>{
   const html=menu.map(([cat,,ds])=>{
     const hits=ds.filter(d=>!q||d.toLowerCase().includes(q)||cat.toLowerCase().includes(q));
     if(!hits.length)return'';
-    return `<div class="cat"><h3>${esc(cat)}</h3><div class="chips">${hits.map(d=>{const k=countOf(d);return `<button type="button" class="chip${d===chosen?' sel':''}${isOther(d)?' oth':''}" data-d="${esc(d)}">${esc(d)}${k?`<small>×${k}</small>`:''}</button>`}).join('')}</div></div>`;
+    return `<div class="cat"><h3>${esc(cat)}${wantedCats.includes(cat)?' ⭐ most wanted, +5 bonus':''}</h3><div class="chips">${hits.map(d=>{const k=countOf(d);return `<button type="button" class="chip${d===chosen?' sel':''}${isOther(d)?' oth':''}" data-d="${esc(d)}">${esc(d)} <small class="pts">+${ptsOf(d)}</small>${k?`<small>×${k}</small>`:''}</button>`}).join('')}</div></div>`;
   }).join('');
   $('#cats').innerHTML=html||'<p class="empty">Nothing on the menu matches that. Text us if you want something special.</p>';
 };
@@ -238,8 +254,18 @@ const render=()=>{
   const goals=[['Starter',4,'Starters'],['Side',10,'Sides'],['Veg',2,'Veggie mains'],['Dessert',5,'Desserts']];
   const ok=rows.filter(x=>x.id!=='hosts'&&(courseOf[x.dish]||approved.includes(String(x.dish||'').toLowerCase().trim())));
   $('#bars').innerHTML=goals.map(([c,n,l])=>{const k=ok.filter(r=>r.course===c).length,pc=Math.min(100,Math.round(k/n*100));return `<div class="bar"><span>${l}</span><div class="track"><div class="fill${k>=n?' ok':''}" style="width:${pc}%"></div></div><span>${k} / ${n}</span></div>`}).join('');
-  $('#meter').innerHTML='<h2>Most wanted: Everything!</h2><p class="want">Pls bring lots of scran</p>';
-  $('#count').textContent=(n=>n===1?'1 dish so far':n+' dishes so far')(rows.filter(x=>x.id==='hosts'||courseOf[x.dish]||approved.includes(String(x.dish||'').toLowerCase().trim())).length);
+  $('#meter').innerHTML='<h2>Most wanted: Everything!</h2><p class="want">Pls bring lots of scran. Especially <u>mains</u> and <u>veggie mains</u>: +5 bonus points ⭐</p>';
+  const isApproved=x=>approved.includes(String(x.dish||'').toLowerCase().trim());
+  const score={};
+  const flat=['blaise','hamish','pit','finn'];  // the hosts don't compete
+  rows.filter(x=>x.id!=='hosts'&&x.who&&!flat.includes(String(x.who).trim().toLowerCase())).forEach(x=>{
+    const k=String(x.who).trim().toLowerCase();
+    const p=courseOf[x.dish]?ptsOf(x.dish):isApproved(x)?(coursePts[x.course]||1):-5;
+    (score[k]=score[k]||{name:String(x.who).trim(),pts:0,n:0}).pts+=p;score[k].n++;
+  });
+  const board=Object.values(score).sort((a,b)=>b.pts-a.pts||b.n-a.n);
+  const medal=['🥇','🥈','🥉'];
+  $('#board').innerHTML=board.length?board.map((s,i)=>`<li><span>${medal[i]||(i+1)+'.'}</span><b>${esc(s.name)}</b><span class="sc${s.pts<0?' neg':''}">${s.pts} pts</span></li>`).join(''):'<li>No scores yet. Be first!</li>';  $('#count').textContent=(n=>n===1?'1 dish so far':n+' dishes so far')(rows.filter(x=>x.id==='hosts'||courseOf[x.dish]||approved.includes(String(x.dish||'').toLowerCase().trim())).length);
   renderMenu();
 };
 const choose=d=>{
