@@ -99,7 +99,7 @@ h3.forb{color:#b00012;font-size:15px}
 
 <section class="meter" aria-label="Most wanted">
 <div id="meter"></div>
-<div class="scores"><h2>Scran scoreboard</h2><p class="sub2">Every dish scores points. Bigger dish, more points. Bring two, score twice. Forbidden entries lose 5. We'll adjust your score accordingly on the night. <b>Highest score wins a mystery prize 🎁, announced at the table!</b></p><ol id="board"></ol></div>
+<div class="scores"><h2>Scran scoreboard</h2><p class="sub2">Every dish scores points. Bigger dish, more points. Bring two, score twice. We'll adjust your score accordingly on the night. <b>Highest score wins a mystery prize 🎁, announced at the table!</b></p><ol id="board"></ol></div>
 <details id="hungry"><summary>Hungry-o-meter (click me): how fed are 30 people?</summary><div id="bars"></div></details>
 </section>
 <main>
@@ -260,7 +260,7 @@ const render=()=>{
   const flat=['blaise','hamish','pit','finn'];  // the hosts don't compete
   rows.filter(x=>x.id!=='hosts'&&x.who&&!flat.includes(String(x.who).trim().toLowerCase())).forEach(x=>{
     const k=String(x.who).trim().toLowerCase();
-    const p=courseOf[x.dish]?ptsOf(x.dish):isApproved(x)?(coursePts[x.course]||1):-5;
+    const p=courseOf[x.dish]?ptsOf(x.dish):isApproved(x)?(coursePts[x.course]||1):0;
     (score[k]=score[k]||{name:String(x.who).trim(),pts:0,n:0}).pts+=p;score[k].n++;
   });
   const board=Object.values(score).sort((a,b)=>b.pts-a.pts||b.n-a.n);
