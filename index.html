@@ -41,6 +41,8 @@ input,select{font:inherit;font-size:16px;padding:10px 12px;min-height:44px;borde
 .chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
 .chip{background:var(--field);color:var(--ink);border:1px solid var(--line);padding:8px 14px;min-height:44px;font-weight:700;border-radius:999px}
 .chip:hover{border-color:var(--red)}
+.surprise{background:var(--red);color:#fff;font-weight:800;font-size:17px;min-height:48px;padding:0 20px;margin:4px 0 8px}
+#surprisemsg{font-weight:800;color:var(--red)}
 .status{font-size:14px;color:var(--soft);margin:8px 0 0}
 .empty{color:var(--soft)}
 aside{display:grid;gap:20px;align-content:start}
@@ -84,6 +86,7 @@ footer{color:#a9c2b1;text-align:center;font-size:14px;padding:0 16px 32px}
 <aside>
 <section id="formbox">
 <h2 id="formtitle">Add your dish</h2>
+<p class="sub" id="surprisemsg" hidden></p>
 <form id="form">
 <p class="sub">Bring whatever you fancy, it doesn't have to be on the ideas list.</p>
 <label>What you're bringing<input id="dish" required maxlength="80" placeholder="Type anything, e.g. Nan's trifle"></label>
@@ -97,6 +100,7 @@ footer{color:#a9c2b1;text-align:center;font-size:14px;padding:0 16px 32px}
 <section>
 <h2>The table is crying out for</h2>
 <p class="sub">Ideas if you're stuck. Tap one to be a hero, or make up your own.</p>
+<button type="button" class="surprise" id="surprise">🎲 Surprise me</button>
 <div class="chips" id="ideas"></div>
 </section>
 </aside>
@@ -218,14 +222,21 @@ const resetForm=()=>{
   $('#go').textContent='Add to the list';
 };
 
-$('#ideas').addEventListener('click',e=>{
-  const c=e.target.closest('.chip');if(!c)return;
+const pick=(name)=>{
   resetForm();
-  $('#dish').value=c.textContent;
-  const v=c.textContent.toLowerCase();
+  $('#dish').value=name;
+  const v=name.toLowerCase();
   $('#course').value=/pudding|pie|trifle|cheesecake|brownie|log|tiramisu|toffee|cream|custard|tablet|shortbread|chocolate|cookie|cheese board/.test(v)&&!/yorkshire/.test(v)?'Dessert':/drink|^ice$|wine|beer|prosecco|cider|juice|bru/.test(v)?'Drinks':/veggie|nut roast|wellington|lasagne/.test(v)?'Veg':/soup|prawn|blini|hummus|dip|bon bon|egg|sausage roll|cracker(?!s\b)/.test(v)?'Starter':/christmas cracker|napkin|plate|candle/.test(v)?'Other':'Side';
   $('#formbox').scrollIntoView({behavior:'smooth',block:'center'});
   ($('#who').value?$('#go'):$('#who')).focus({preventScroll:true});
+};
+$('#ideas').addEventListener('click',e=>{const c=e.target.closest('.chip');if(c){$('#surprisemsg').hidden=true;pick(c.textContent)}});
+$('#surprise').addEventListener('click',()=>{
+  const free=[...document.querySelectorAll('#ideas .chip')].map(c=>c.textContent).filter(x=>x!==$('#dish').value);
+  if(!free.length)return;
+  const x=free[Math.floor(Math.random()*free.length)];
+  pick(x);
+  $('#surprisemsg').hidden=false;$('#surprisemsg').textContent='You got: '+x+'. Like it? Add it to the list. If not, press Surprise me again.';
 });
 
 
