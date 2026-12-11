@@ -70,7 +70,7 @@ footer{color:#a9c2b1;text-align:center;font-size:14px;padding:0 16px 32px}
 <header>
 <h1>4 Belmont Street Christmas dinner</h1>
 <p class="when">Monday 14 December</p>
-<p>Head chef Hamish, with Blaise, Pit and Finn, is doing the main and most of the heavy lifting. We've got 30 people to feed, so lowkey we need as much help as we can get. Please bring a dish! Put it on the list below so we don't end up with five trifles and zero gravy. Drinks are already well covered, so food is the priority.</p>
+<p>Head chef Hamish, with Blaise, Pit and Finn, is doing the main and most of the heavy lifting. We've got 30 people to feed, so lowkey we need as much help as we can get. Please bring a dish! Put it on the list below so we don't end up with five trifles and zero gravy. <b>Bring your own booze.</b> The list is for food only.</p>
 </header>
 
 <section class="meter" id="meter" aria-label="Most wanted"></section>
@@ -132,8 +132,8 @@ const FIREBASE_CONFIG = {
 {
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const courses=['Main','Starter','Side','Veg','Dessert','Drinks','Other'];
-const ideas=['Pigs in blankets','Stuffing','Extra gravy','Bread sauce','Cranberry sauce','Yorkshire puddings','Mashed potatoes','Dauphinoise potatoes','Neeps and tatties','Honey roast parsnips','Carrots and parsnips','Sprouts','Braised red cabbage','Green beans','Peas','Cauliflower cheese','Macaroni cheese','Garlic bread','Bread rolls and butter','Coleslaw','Salad','Nut roast','Mushroom wellington','Veggie lasagne','Soup','Prawn cocktail','Smoked salmon blinis','Haggis bon bons','Sausage rolls','Devilled eggs','Hummus and dips','Crisps and dips','Cheese and crackers','Cheese board','Christmas pudding','Mince pies','Trifle','Sticky toffee pudding','Yule log','Cheesecake','Tiramisu','Brownies','Cookies','Ice cream','Custard','Cream','Tablet','Shortbread','Chocolates','Mulled wine','Wine','Beers','Prosecco','Cider','Soft drinks','Orange juice','Irn Bru','Ice','Christmas crackers','Napkins','Paper plates','Candles'];
+const courses=['Main','Starter','Side','Veg','Dessert','Other'];
+const ideas=['Pigs in blankets','Stuffing','Extra gravy','Bread sauce','Cranberry sauce','Yorkshire puddings','Mashed potatoes','Dauphinoise potatoes','Neeps and tatties','Honey roast parsnips','Carrots and parsnips','Sprouts','Braised red cabbage','Green beans','Peas','Cauliflower cheese','Macaroni cheese','Garlic bread','Bread rolls and butter','Coleslaw','Salad','Nut roast','Mushroom wellington','Veggie lasagne','Soup','Prawn cocktail','Smoked salmon blinis','Haggis bon bons','Sausage rolls','Devilled eggs','Hummus and dips','Crisps and dips','Cheese and crackers','Cheese board','Christmas pudding','Mince pies','Trifle','Sticky toffee pudding','Yule log','Cheesecake','Tiramisu','Brownies','Cookies','Ice cream','Custard','Cream','Tablet','Shortbread','Chocolates','Christmas crackers','Napkins','Paper plates','Candles'];
 let db=null,rows=[];
 $('#course').innerHTML=courses.map(c=>`<option>${c}</option>`).join('');
 try{const n=localStorage.getItem('xmasName');if(n)$('#who').value=n}catch(e){}
@@ -165,6 +165,8 @@ tablet haggis neeps tatties cranachan clootie bon bonbon stovies skink tunnocks 
 `.split(/\s+/).filter(Boolean));
 const norm=w=>[w,w.replace(/ies$/,'y'),w.replace(/es$/,''),w.replace(/s$/,'')];
 const hasFood=d=>d.toLowerCase().replace(/[^a-z\s]/g,' ').split(/\s+/).some(w=>w&&norm(w).some(v=>foods.has(v)));
+const drinkWords=new Set('wine red white rose prosecco champagne cava fizz beer beers lager ale cider stout ipa guinness whisky whiskey gin vodka rum tequila brandy port sherry baileys liqueur mulled punch cocktail mocktail juice lemonade coke cola soda tonic water squash cordial fanta sprite irn bru drink drinks mixer mixers booze bottle bottles can cans ice'.split(' '));
+const isDrink=d=>{const w=d.toLowerCase().replace(/[^a-z\s]/g,' ').split(/\s+/).filter(Boolean);return w.length>0&&w.some(x=>norm(x).some(v=>drinkWords.has(v)))&&!w.some(x=>norm(x).some(v=>foods.has(v)&&!drinkWords.has(v)&&!['red','white','hot','sweet','orange','lemon','lime','cherry','apple','port','punch'].includes(v)))};
 const isSilly=({dish,who,note})=>{
   if(!hasFood(dish))return true;                                       // not a known food or drink
   const d=dish.toLowerCase().trim(),n=who.toLowerCase().trim(),all=(dish+' '+who+' '+note).toLowerCase();
@@ -233,6 +235,7 @@ $('#form').addEventListener('submit',async e=>{
   const data={dish:$('#dish').value.trim(),course:$('#course').value,who:$('#who').value.trim(),note:$('#note').value.trim()};
   if(!data.dish||!data.who)return;
   if(isBanned())return showBan();
+  if(isDrink(data.dish)){$('#status').textContent='Drinks are BYOB, so no need to list them. This list is food only!';$('#formbox').scrollIntoView({block:'center'});return}
   if(isSilly(data)){alarm();return}
   try{localStorage.setItem('xmasName',data.who)}catch(err){}
   $('#go').disabled=true;
@@ -255,7 +258,7 @@ try{
   db=firebase.firestore();
   db.collection('dishes').onSnapshot(snap=>{
     clearTimeout(timer);$('#status').textContent='';
-    rows=snap.docs.map(s=>{const v=s.data();return{...v,id:s.id}}).sort((a,b)=>(a.created||0)-(b.created||0));
+    rows=snap.docs.map(s=>{const v=s.data();return{...v,id:s.id}}).filter(r=>r.course!=='Drinks').sort((a,b)=>(a.created||0)-(b.created||0));
     $('#go').disabled=false;
     render();
   },err=>{clearTimeout(timer);$('#status').textContent="Couldn't load the list. Reload to try again."});
