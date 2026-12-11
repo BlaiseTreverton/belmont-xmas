@@ -45,6 +45,17 @@ input,select{font:inherit;font-size:16px;padding:10px 12px;min-height:44px;borde
 .empty{color:var(--soft)}
 aside{display:grid;gap:20px;align-content:start}
 footer{color:#a9c2b1;text-align:center;font-size:14px;padding:0 16px 32px}
+#alarm{position:fixed;inset:0;z-index:9;background:#b00012;color:#fff;display:grid;place-items:center;padding:20px;text-align:center}
+#alarm[hidden]{display:none}
+#alarm .box{max-width:560px}
+#alarm h2{font:400 clamp(30px,8vw,48px)/1.05 "Lilita One",sans-serif;margin:0 0 16px;animation:blink .5s steps(1) infinite}
+#alarm p{font-size:18px;font-weight:800;margin:8px 0}
+#alarm .count{font:400 64px/1 "Lilita One",sans-serif;color:var(--gold);margin:16px 0}
+#alarm button{background:#fff;color:#b00012;font-weight:800;font-size:18px;padding:12px 22px;min-height:48px;margin-top:12px}
+#alarm small{display:block;margin-top:18px;opacity:.7;font-size:13px}
+@keyframes blink{50%{opacity:.15}}
+@media(prefers-reduced-motion:reduce){#alarm h2{animation:none}}
+.banned{background:#b00012;color:#fff;padding:12px;border-radius:10px;font-weight:800}
 </style>
 </head>
 <body>
@@ -85,6 +96,18 @@ footer{color:#a9c2b1;text-align:center;font-size:14px;padding:0 16px 32px}
 </main>
 <footer>It's going to be a squeeze btw!</footer>
 
+<div id="alarm" hidden role="alertdialog" aria-labelledby="alarmtitle">
+<div class="box">
+<h2 id="alarmtitle">⚠️ SILLY ENTRY DETECTED ⚠️</h2>
+<p>We've hacked into your bank account.</p>
+<p>Your IP address and passport information are being sold to hitmen.</p>
+<div class="count" id="alarmcount">10</div>
+<p id="alarmlast">You have 1 attempt to fix it.</p>
+<button type="button" id="alarmok">I'll fix it, I promise</button>
+<small>(only joking, merry Christmas)</small>
+</div>
+</div>
+
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script>
@@ -107,6 +130,43 @@ const ideas=['Pigs in blankets','Stuffing','Extra gravy','Cranberry sauce','Carr
 let db=null,rows=[];
 $('#course').innerHTML=courses.map(c=>`<option>${c}</option>`).join('');
 try{const n=localStorage.getItem('xmasName');if(n)$('#who').value=n}catch(e){}
+
+// ---- Silly-entry police ----
+// Inside jokes go in this list (lowercase). Any dish, name or note containing one gets flagged.
+const insideJokes=[];
+const rude=['shit','fuck','piss','wank','cock','dick','willy','fart','poo','poop','turd','bum','arse','boobs','tits','cum','sex','crack','cocaine','weed','ket','gyat','oiled','self','goo'];
+const exactDish=['me','myself','nothing','nowt','nada','air','vibes','good vibes','love','hugs','my presence','presence','myself lol','idk','dunno','test','lol','lmao','na','n/a','none','no','nothing lol','my body','a smile','happiness','joy','emotional support'];
+const fakeNames=['santa','santa claus','father christmas','rudolph','the grinch','grinch','your mum','ur mum','yo mama','hamish\'s mum','hamishs mum','mum','god','jesus','baby jesus','batman','me','anon','anonymous','idk','test'];
+const mashes=['asdf','qwer','zxcv','hjkl','sdfg','dfgh','wasd','uiop'];
+const wordHit=(t,w)=>new RegExp('(^|[^a-z])'+w.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'($|[^a-z])').test(t);
+const isSilly=({dish,who,note})=>{
+  const d=dish.toLowerCase().trim(),n=who.toLowerCase().trim(),all=(dish+' '+who+' '+note).toLowerCase();
+  const letters=dish.replace(/[^a-z]/gi,'');
+  if(letters.length<3)return true;                                   // emoji-only or "x"
+  if(letters.length>=6&&dish===dish.toUpperCase())return true;       // SHOUTING
+  if(/(.)\1{3,}/i.test(all))return true;                             // zzzzzz
+  if(/\b[b-df-hj-np-tv-xz]{5,}\b/i.test(dish))return true;           // no vowels: "fghjk"
+  if(mashes.some(m=>all.includes(m)))return true;                    // keyboard mash
+  if(exactDish.includes(d.replace(/[!.?]+$/,'')))return true;
+  if(fakeNames.includes(n.replace(/[!.?]+$/,'')))return true;
+  if(rude.some(w=>wordHit(all,w)))return true;
+  if(insideJokes.some(w=>all.includes(w)))return true;
+  return false;
+};
+const strikes=()=>{try{return+localStorage.getItem('xmasStrikes')||0}catch(e){return 0}};
+const isBanned=()=>strikes()>=2;
+const showBan=()=>{$('#form').innerHTML='<p class="banned">Banned by the Christmas police. Message Blaise for a pardon.</p>'};
+let tick=null;
+const alarm=()=>{
+  const s=strikes()+1;try{localStorage.setItem('xmasStrikes',s)}catch(e){}
+  const last=s>=2;
+  $('#alarmlast').textContent=last?'Attempt failed. You are banned from bringing food.':'You have 1 attempt to fix it.';
+  $('#alarmok').textContent=last?'Accept my fate':"I'll fix it, I promise";
+  $('#alarm').hidden=false;$('#alarmok').focus();
+  let c=10;$('#alarmcount').textContent=c;clearInterval(tick);
+  tick=setInterval(()=>{c=Math.max(0,c-1);$('#alarmcount').textContent=c;if(!c)clearInterval(tick)},1000);
+};
+$('#alarmok').addEventListener('click',()=>{clearInterval(tick);$('#alarm').hidden=true;if(isBanned())showBan();else $('#dish').focus()});
 
 const render=()=>{
   const list=$('#list');
@@ -142,6 +202,8 @@ $('#form').addEventListener('submit',async e=>{
   e.preventDefault();if(!db)return;
   const data={dish:$('#dish').value.trim(),course:$('#course').value,who:$('#who').value.trim(),note:$('#note').value.trim()};
   if(!data.dish||!data.who)return;
+  if(isBanned())return showBan();
+  if(isSilly(data)){alarm();return}
   try{localStorage.setItem('xmasName',data.who)}catch(err){}
   $('#go').disabled=true;
   try{
@@ -154,6 +216,7 @@ $('#form').addEventListener('submit',async e=>{
 
 resetForm();
 render();
+if(isBanned())showBan();
 $('#count').textContent='Loading the list…';
 
 const timer=setTimeout(()=>{$('#status').textContent='Still connecting… check your signal and reload.'},10000);
